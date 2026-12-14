@@ -14,7 +14,9 @@
      E PUMP   the reverb's level dips on each beat of RATE and comes back over it, 0 (OFF) .. 100 %
      F RATE   1/16 1/8T 1/8 1/4T 1/4 1/2 1BAR, locked to the sequencer
      G LOFI   the wet's sample rate, 48 kHz (OFF) .. 1 kHz, held without a filter
-     H TYPE   presets for A..G and page 1's PRE DECAY FREQ GAIN HPF LPF: STOCK ROOM BOOTH PLATE HALL CHURCH BLOOM ECHOES PUMP TIDE DUSTY CRUSH MONO
+     H TYPE   presets for A..G and page 1, smallest to largest: BOOTH AMBIENT ROOM PLATE DUSTY TAPE STOCK MONO DUB PUMP
+              BLOOM ECHOES CRUSH HALL SWIRL TIDE CAVE CHURCH INF (infinity);
+              each loads when H rests, inside a short dip of the reverb's level
               (USER when page 2 matches none). PRE sync is on page 1 (FUNC+turn PRE).
      YES      FREEZE: the tail holds and the input is shut out
    With everything at its default, the reverb is exactly the stock one.
@@ -70,6 +72,8 @@ static unsigned lacc; static int hl_, hr_;
    in the bar (seq-events); between them, and when stopped, it runs on from the tempo. */
 static volatile int pstep=-1;
 static unsigned ppos; static int pg=4096;
+static volatile int dipreq, dipbot;               /* the preset change's level dip (below) */
+static int dipph, dipn, dg=4096;
 static const unsigned PPER[7]={65536,87381,131072,174763,262144,524288,1048576};   /* the RATE, in 16ths (Q16) */
 static const char *PRN[7]={"1/16","1/8T","1/8","1/4T","1/4","1/2","1BAR"};
 void vp_gen(int track,int step,int first,unsigned*trig){ (void)trig; if(track==0&&first) pstep=step; }
@@ -102,8 +106,14 @@ int vp_pre(u8 **slot){
       unsigned y=65536-(x>65536?65536:x), c=(y*(y>>4))>>16;             /* (1-x)^2, Q12 */
       int g=4096-(int)(((unsigned)(S[S_PUMP]*4096/127)*c)>>12);
       if(g<pg-1024) g=pg-1024;                                         /* the drop over ~3 ms: no click */
-      pg=g; unsigned v=((unsigned)par[12]<<8)|par[13]; v=(v*(unsigned)g)>>12; par[12]=v>>8; par[13]=v&255; }
-    else pg=4096; }
+      pg=g; }
+    else pg=4096;
+    if(dipreq){ dipreq=0; dipph=1; }                                   /* a preset change: the level dip */
+    if(dipph==1){ dg-=75; if(dg<=2600){ dg=2600; dipph=2; dipn=400; dipbot=1; } }
+    else if(dipph==2){ if(--dipn<=0) dipph=3; }
+    else if(dipph==3){ dg+=3; if(dg>=4096){ dg=4096; dipph=0; } }
+    int gt=(pg*dg)>>12;
+    if(gt!=4096){ unsigned v=((unsigned)par[12]<<8)|par[13]; v=(v*(unsigned)gt)>>12; par[12]=v>>8; par[13]=v&255; } }
   /* PRE synced: the stock reverb works its pre-delay out as 37 + PRE^2/65536 samples, so give it that PRE. The
      stock value is kept aside (and follows the firmware if it changes it) and given back when sync goes off. */
   { static int wrote=-1, saved; int cur=(par[0]<<8)|par[1];
@@ -130,7 +140,7 @@ int vp_pre(u8 **slot){
   for(int i=0;i<8;i++){
     int t=(L0[i]*sz)>>12, mx=(i==3||i==7)? 8150 : 16200;        /* lines 4 and 8 (the LFO's) top out at 8191: the firmware keeps them <<18 */
     if(t<96) t=96; if(t>mx) t=mx;
-    int d=t-curlen[i], s=d>0? d : -d; s=s>>4; if(s<1) s=1; if(s>8) s=8; if(d>0){ curlen[i]+= d<s? d : s; moved=1; } else if(d<0){ curlen[i]-= -d<s? -d : s; moved=1; }
+    int d=t-curlen[i], s=d>0? d : -d; s=s>>7; if(s<1) s=1; if(s>2) s=2;   /* at most 2 samples a block: a soft ~6 % pitch bend, not a scratch */ if(d>0){ curlen[i]+= d<s? d : s; moved=1; } else if(d<0){ curlen[i]-= -d<s? -d : s; moved=1; }
     int u=(D0[i]*dz)>>12; if(u<40) u=40; if(u>1016) u=1016;
     d=u-curdif[i]; if(d>0) curdif[i]++; else if(d<0) curdif[i]--; }
   for(int i=0;i<3;i++){ RV_LEN[1+i]=curlen[i]; RV_LEN[5+i]=curlen[4+i]; }
@@ -210,40 +220,54 @@ static int pg2=0, onp=0;
 
 /* ---------------- presets (H): page 2 (SIZE..LOFI) and page 1 in one turn ----------------
    Page 1 (DECAY, filters, PRE) is left as it is. H shows the preset whose values page 2 holds now, or USER. */
-#define NP 13
-static const char *PN[NP]={"STOCK","ROOM","BOOTH","PLATE","HALL","CHURCH","BLOOM","ECHOES","PUMP","TIDE","DUSTY","CRUSH","MONO"};
+#define NP 19
+static const char *PN[NP]={"BOOTH","AMBIENT","ROOM","PLATE","DUSTY","TAPE","STOCK","MONO","DUB","PUMP","BLOOM","ECHOES","CRUSH","HALL","SWIRL","TIDE","CAVE","CHURCH","INF"};   /* smallest to largest */
+#define P_STOCK 6
+#define P_DUB 8
 static const u8 PS[NP][7]={
   /*          SIZE DIFF TAIL WIDE PUMP RATE LOFI */
-  /* STOCK  */ {  71, 102,  64,  64,   0,   4, 127 },
-  /* ROOM   */ {  24, 127,  32,  64,   0,   4, 127 },   /* 0.5x, dense, bank 2 shorter: a small lively room */
   /* BOOTH  */ {   0, 127,   0,  32,   0,   4, 127 },   /* 0.35x, dense, short second stage, narrow */
+  /* AMBIENT*/ {  12,  40,  32, 127,   0,   4, 127 },   /* 0.42x, little diffusion, very wide: space without a tail */
+  /* ROOM   */ {  24, 127,  32,  64,   0,   4, 127 },   /* 0.5x, dense, bank 2 shorter: a small lively room */
   /* PLATE  */ {  47, 127,  64,  95,   0,   4, 127 },   /* 0.7x, dense from the start, wide */
-  /* HALL   */ {  98,  82,  64,  95,   0,   4, 127 },   /* 1.5x, a little less diffuse: you hear the first bounces */
-  /* CHURCH */ { 127, 102, 114, 127,   0,   4, 127 },   /* 2.3x, bank 2 rings 3x longer, widest */
+  /* DUSTY  */ {  47, 102,  64,  64,   0,   4,  82 },   /* plate-ish at 12 kHz */
+  /* TAPE   */ {  60, 102,  64,  48,   0,   4,  68 },   /* 0.85x at 8 kHz, a little narrow: an old tape or spring unit */
+  /* STOCK  */ {  71, 102,  64,  64,   0,   4, 127 },
+  /* MONO   */ {  71, 102,  64,   0,   0,   4, 127 },
+  /* DUB    */ {  77,  90,  64,  64,  38,   4, 127 },   /* 1.1x, a little PUMP; switches PRE to sync at 1/8D */
+  /* PUMP   */ {  86, 102,  64,  64,  89,   4, 127 },   /* 1.25x, pumps 70 % on the quarters */
   /* BLOOM  */ {  86, 102, 127,  64,   0,   4, 127 },   /* 1.25x, a quick bloom with a 4x halo behind it */
   /* ECHOES */ {  98,   0,  64,  95,   0,   4, 127 },   /* 1.5x, no diffusion: the tail's echoes one by one */
-  /* PUMP   */ {  86, 102,  64,  64,  89,   4, 127 },   /* 1.25x, pumps 70 % on the quarters */
-  /* TIDE   */ {  98, 102,  95,  95, 114,   5, 127 },   /* pumps 90 % on the half notes: a slow tide */
-  /* DUSTY  */ {  47, 102,  64,  64,   0,   4,  82 },   /* plate-ish at 12 kHz */
   /* CRUSH  */ {  98, 102,  64,  32,   0,   4,  45 },   /* hall at 4 kHz, narrow */
-  /* MONO   */ {  71, 102,  64,   0,   0,   4, 127 } }; /* stock, mono: for dub and mono sources */
+  /* HALL   */ {  98,  82,  64,  95,   0,   4, 127 },   /* 1.5x, a little less diffuse: you hear the first bounces */
+  /* SWIRL  */ {  98, 102, 127, 110,  76,   5, 127 },   /* 1.5x, a 4x halo breathing on the half notes */
+  /* TIDE   */ {  98, 102,  95,  95, 114,   5, 127 },   /* pumps 90 % on the half notes: a slow tide */
+  /* CAVE   */ { 118,   0,  95,  95,   0,   4, 127 },   /* 2x, no diffusion: slapping echoes in a huge dark space */
+  /* CHURCH */ { 127, 102, 114, 127,   0,   4, 127 },   /* 2.3x, bank 2 rings 3x longer, widest */
+  /* INF    */ { 127, 102, 127, 127,   0,   4, 127 }   /* all the way, DECAY 126 (~46 s); YES freezes it for real */ };
 /* page 1 for each preset: PRE, DECAY, shelf FREQ, shelf GAIN (64 = flat), HPF, LPF. STOCK and MONO put back the
    reverb page as the test project had it (PRE 8, DEC 88, GAIN 32, HPF 52.5, LPF 96). VOL and the routing are never touched. */
 static const u16 P1[NP][6]={
   /*            PRE     DEC     FREQ    GAIN    HPF     LPF   (knob value x 256) */
-  /* STOCK  */ { 0x0800, 0x5800, 0x51df, 0x2000, 0x3482, 0x6000 },
-  /* ROOM   */ { 0x1000, 0x1e00, 0x5100, 0x3000, 0x1400, 0x6e00 },
   /* BOOTH  */ { 0x0800, 0x0c00, 0x5100, 0x3800, 0x1e00, 0x6400 },
+  /* AMBIENT*/ { 0x0400, 0x0600, 0x5100, 0x3800, 0x1e00, 0x6e00 },
+  /* ROOM   */ { 0x1000, 0x1e00, 0x5100, 0x3000, 0x1400, 0x6e00 },
   /* PLATE  */ { 0x0800, 0x3900, 0x5100, 0x4000, 0x1900, 0x7800 },
-  /* HALL   */ { 0x2800, 0x5000, 0x5100, 0x2800, 0x1400, 0x6400 },
-  /* CHURCH */ { 0x3800, 0x6400, 0x5100, 0x2000, 0x0f00, 0x5a00 },
+  /* DUSTY  */ { 0x1000, 0x3900, 0x5100, 0x2000, 0x2300, 0x5000 },
+  /* TAPE   */ { 0x1000, 0x3200, 0x5100, 0x2000, 0x2300, 0x4b00 },
+  /* STOCK  */ { 0x0800, 0x5800, 0x51df, 0x2000, 0x3482, 0x6000 },
+  /* MONO   */ { 0x0800, 0x5800, 0x51df, 0x2000, 0x3482, 0x6000 },
+  /* DUB    */ { 0x1800, 0x4600, 0x5100, 0x1800, 0x2800, 0x4600 },
+  /* PUMP   */ { 0x1800, 0x4900, 0x5100, 0x2800, 0x1e00, 0x6400 },
   /* BLOOM  */ { 0x2000, 0x5a00, 0x5100, 0x2800, 0x1900, 0x6400 },
   /* ECHOES */ { 0x1800, 0x4200, 0x5100, 0x3000, 0x1e00, 0x6900 },
-  /* PUMP   */ { 0x1800, 0x4900, 0x5100, 0x2800, 0x1e00, 0x6400 },
-  /* TIDE   */ { 0x0800, 0x5a00, 0x5100, 0x2800, 0x1e00, 0x6400 },
-  /* DUSTY  */ { 0x1000, 0x3900, 0x5100, 0x2000, 0x2300, 0x5000 },
   /* CRUSH  */ { 0x1800, 0x4900, 0x5100, 0x2000, 0x2800, 0x4600 },
-  /* MONO   */ { 0x0800, 0x5800, 0x51df, 0x2000, 0x3482, 0x6000 } };
+  /* HALL   */ { 0x2800, 0x5000, 0x5100, 0x2800, 0x1400, 0x6400 },
+  /* SWIRL  */ { 0x1800, 0x6000, 0x5100, 0x2000, 0x1900, 0x5f00 },
+  /* TIDE   */ { 0x0800, 0x5a00, 0x5100, 0x2800, 0x1e00, 0x6400 },
+  /* CAVE   */ { 0x3000, 0x6800, 0x5100, 0x1800, 0x1400, 0x5000 },
+  /* CHURCH */ { 0x3800, 0x6400, 0x5100, 0x2000, 0x0f00, 0x5a00 },
+  /* INF    */ { 0x2000, 0x7e00, 0x5100, 0x1800, 0x1900, 0x5500 } };
 #define KITP (*(u8**)0x800019ac)                 /* the active kit; its FX block is at +0x530, the reverb at +50 */
 #define FX_APPLY ((void(*)(void*))0x40076c9e)     /* what the firmware calls after an FX edit */
 static void loadp1(int p){ u8*k=KITP; if(!k) return; u8*fx=k+0x530; u16*r=(u16*)(fx+50);
@@ -255,8 +279,15 @@ static int curp(void){ int v[7]; for(int i=0;i<7;i++) v[i]=sget(i);
       if(v[i]!=PS[p][i]){ ok=0; break; } }
     if(ok) return p; }
   return -1; }
-static void loadp(int p){ for(int i=0;i<7;i++) sset(i,PS[p][i]); loadp1(p); }
-static int plast, pacc;
+static int psync;                                /* DUB switched PRE to sync (and the next preset switches it back) */
+static void loadp(int p){ for(int i=0;i<7;i++) sset(i,PS[p][i]); loadp1(p);
+  if(p==P_DUB){ if(!sget(S_PRE)){ sset(S_PRE,10); psync=1; } }   /* 1/8D */
+  else if(psync){ sset(S_PRE,0); psync=0; } }
+static int plast=P_STOCK, pacc;
+/* A preset loads once H has rested (the name shows at once), inside a short dip of the reverb's level: down ~8 dB
+   in ~15 ms, the new values set at the bottom, held 0.27 s, back up over ~0.3 s. The lines then glide on, masked. */
+static int ppend=-1, prest, papply=-1;
+#define PREST 12
 static void draw2(void){
   char m[10],u[4];
   for(int i=0;i<1024;i++) fb[i]=0;
@@ -266,7 +297,7 @@ static void draw2(void){
   inv(0,0,127,8);
   for(int i=0;i<S_N;i++){ int x0=(i&3)*32, y0= i<4? 10 : 37, v=sget(i);
     rect(x0,y0,x0+31,y0+26); char k[2]={(char)('A'+i),0}; tab(x0+2,y0+2,k);
-    if(i==S_PRE){ int p=curp(); const char*n= p<0? "USER" : PN[p]; t35(x0+11,y0+3,"TYPE");
+    if(i==S_PRE){ int p= ppend>=0? ppend : papply>=0? papply : curp(); const char*n= p<0? "USER" : PN[p]; t35(x0+11,y0+3,"TYPE");
       if(w35(n)<=16) t57(x0+3,y0+11,n); else t35(x0+16-(w35(n)+1)/2,y0+13,n);
       hl(x0+3,x0+28,y0+22); if(p>=0){ int xp=x0+3+p*24/(NP-1); for(int y=y0+20;y<=y0+24;y++) hl(xp,xp+1,y); }
       continue; }
@@ -337,10 +368,10 @@ int vp_enc(void*brain,void*ev){ (void)brain; int k=*(int*)((char*)ev+12), d=*(in
   if(!pg2||k<1||k>8) return 0;
   int i=k-1;
   if(i==S_PRE){                                                   /* H: the presets, three detents a step */
-    if(func_dn){ pacc=0; loadp(0); plast=0; return 1; }
+    if(func_dn){ pacc=0; ppend=P_STOCK; prest=1; return 1; }
     pacc+=d; int n=pacc/12; pacc-=n*12; if(!n) return 1;
-    int p=curp(); if(p<0) p= n>0? plast-1 : plast+1;              /* from USER: the next step lands on the last preset */
-    p+=n; if(p<0) p=0; if(p>NP-1) p=NP-1; loadp(p); plast=p; return 1; }
+    int p= ppend>=0? ppend : curp(); if(p<0) p= n>0? plast-1 : plast+1;   /* from USER: the next step lands on the last preset */
+    p+=n; if(p<0) p=0; if(p>NP-1) p=NP-1; ppend=p; prest=PREST; return 1; }
   if(func_dn){ eacc[k]=0; sset(i,SD[i]); return 1; }           /* FUNC+turn: back to stock at once */
   eacc[k]+=d; int n=eacc[k]/4; if(!n) return 1; eacc[k]-=n*4;
   if(SMAX[i]==127){ int a= d<0? -d : d; if(a>=24) n*=4; else if(a>=12) n*=2; }
@@ -349,7 +380,9 @@ int vp_enc(void*brain,void*ev){ (void)brain; int k=*(int*)((char*)ev+12), d=*(in
   return 1;
 }
 static int prev;
-void vp_tick(void*ctrl){ if(pg2||prev||p1dirty) ((u8*)ctrl)[0x20]=1; prev=pg2; p1dirty=0; }
+void vp_tick(void*ctrl){ if(pg2||prev||p1dirty) ((u8*)ctrl)[0x20]=1; prev=pg2; p1dirty=0;
+  if(ppend>=0 && --prest<=0){ papply=ppend; plast=ppend; ppend=-1; dipreq=1; }    /* H rested: dip, then load */
+  if(dipbot){ dipbot=0; if(papply>=0){ loadp(papply); papply=-1; } } }
 void vp_draw(void*bmp,void*ctrl){ (void)bmp; (void)ctrl; fb=FB; if(!fb) return;
   if(pg2){ p1vis=0; draw2(); return; }
-  p1vis=onrev(); if(p1vis&&sget(S_PRE)) draw1(); }
+  p1vis=onp&&onrev(); if(p1vis&&sget(S_PRE)) draw1(); }   /* opened with FUNC+AMP and still showing */

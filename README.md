@@ -1,4 +1,4 @@
-# VERB+ 0.7.1 for Digitakt MK1 (OS 1.54)
+# VERB+ 0.9 for Digitakt MK1 (OS 1.54)
 
 By JohanStache + Claude. GPL-2.0-or-later.
 
@@ -8,10 +8,10 @@ With every page-2 setting at its default, the reverb is the stock one.
 
 ## Flashing
 
-There's also `build/Digitakt_OS1.54_verbplus0.7.1_chrd0.1_mp1.12_digihealth1.2.syx` (**VPC5**): the same with CHRD 0.1 and machine-pages 1.12.
+There's also `build/Digitakt_OS1.54_verbplus0.9_chrd0.1_mp1.12_digihealth1.2.syx` (**VPC9**): the same with CHRD 0.1 and machine-pages 1.12.
 
 
-Send `build/Digitakt_OS1.54_verbplus0.7.1_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP follows the sequencer through it) and digihealth 1.2, and its version string is **VPL8**.
+Send `build/Digitakt_OS1.54_verbplus0.9_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP follows the sequencer through it) and digihealth 1.2, and its version string is **VPLC**.
 
 ## Page 1: the stock reverb page (FUNC+AMP), plus tempo sync
 
@@ -25,7 +25,7 @@ Send `build/Digitakt_OS1.54_verbplus0.7.1_digihealth1.2.syx` the usual way. The 
 
 | Knob | Setting | Range | Default |
 |---|---|---|---|
-| A | SIZE | all 8 delay lines 0.35x–2.30x. Diffusers follow up to 1.24x; lines 4 and 8 go up to 1.17x (a firmware limit). Changes glide. | 1.00x |
+| A | SIZE | all 8 delay lines 0.35x–2.30x. Diffusers follow up to 1.24x; lines 4 and 8 go up to 1.17x (a firmware limit). Changes glide softly (at most 2 samples a block, a ~6 % pitch bend), so a big jump takes a few seconds to settle. | 1.00x |
 | B | DIFF | diffuser strength 0–125 % | 100 % |
 | C | TAIL | bank 2's decay vs bank 1, 0.25x–4x (a two-stage tail) | 1.00x |
 | D | WIDE | stereo width, 0 % (mono) to 200 % | 100 % |
@@ -48,22 +48,30 @@ A preset sets page 2 and also page 1's PRE, DECAY, shelf FREQ/GAIN, HPF and LPF.
 
 | Preset | Page 2 | Page 1 (PRE / DEC / GAIN / HPF / LPF) |
 |---|---|---|
-| STOCK | all defaults | 8 / 88 / 32 / 52 / 96 (the test project's reverb page) |
-| ROOM | 0.5x, dense, bank 2 shorter | 16 / 30 (~1 s) / 48 / 20 / 110 |
 | BOOTH | 0.35x, dense, narrow | 8 / 12 (~0.6 s) / 56 / 30 / 100 |
+| AMBIENT | 0.42x, little diffusion, 200 % wide: space without an audible tail | 4 / 6 (~0.5 s) / 56 / 30 / 110 |
+| ROOM | 0.5x, dense, bank 2 shorter | 16 / 30 (~1 s) / 48 / 20 / 110 |
 | PLATE | 0.7x, dense, 150 % wide | 8 / 57 (~2 s) / 64 (flat) / 25 / 120 |
-| HALL | 1.5x, less diffuse, 150 % wide | 40 / 80 (~3.5 s) / 40 / 20 / 100 |
-| CHURCH | 2.3x, bank 2 3x longer, 200 % wide | 56 / 100 (~7 s) / 32 / 15 / 90 |
+| DUSTY | plate size, 12 kHz | 16 / 57 / 32 / 35 / 80 |
+| TAPE | 0.85x at 8 kHz, a little narrow: an old tape or spring unit | 16 / 50 / 32 / 35 / 75 |
+| STOCK | all defaults | 8 / 88 / 32 / 52 / 96 (the test project's reverb page) |
+| MONO | stock, mono | as STOCK |
+| DUB | 1.1x, PUMP 30 % on the quarters; switches PRE to sync at 1/8D (the next preset switches it back) | 24 / 70 / 24 / 40 / 70 |
+| PUMP | pumps 70 % on the quarters | 24 / 73 / 40 / 30 / 100 |
 | BLOOM | 1.25x, 4x halo | 32 / 90 / 40 / 25 / 100 |
 | ECHOES | 1.5x, no diffusion | 24 / 66 / 48 / 30 / 105 |
-| PUMP | pumps 70 % on the quarters | 24 / 73 / 40 / 30 / 100 |
-| TIDE | pumps 90 % on the half notes | 8 / 90 / 40 / 30 / 100 |
-| DUSTY | plate size, 12 kHz | 16 / 57 / 32 / 35 / 80 |
 | CRUSH | hall size, 4 kHz, narrow | 24 / 73 / 32 / 40 / 70 |
-| MONO | stock, mono | as STOCK |
+| HALL | 1.5x, less diffuse, 150 % wide | 40 / 80 (~3.5 s) / 40 / 20 / 100 |
+| SWIRL | 1.5x, a 4x halo pumping 60 % on the half notes | 24 / 96 / 32 / 25 / 95 |
+| TIDE | pumps 90 % on the half notes | 8 / 90 / 40 / 30 / 100 |
+| CAVE | 2x, no diffusion: slapping echoes in a huge dark space | 48 / 104 (~9 s) / 24 / 20 / 80 |
+| CHURCH | 2.3x, bank 2 3x longer, 200 % wide | 56 / 100 (~7 s) / 32 / 15 / 90 |
+| INF | everything at maximum, DECAY 126 (~46 s, sounds endless). Press YES for a true freeze; DECAY 127 would keep building up | 32 / 126 / 24 / 25 / 85 |
 
 - GAIN 64 is a flat shelf. Lower values darken the tail.
-- Each step loads at once, so browsing passes through the presets in between. Their page-1 values get set along the way, then the one you stop on sets its own.
+- The presets run from smallest to largest, with STOCK in the middle, so neighbouring presets are close in size.
+- While you turn H, only the name changes. The preset loads once H rests for about 0.4 s, so scrolling past presets doesn't change the sound.
+- Loading happens inside a short dip of the reverb's level (about −6 dB for ~0.3 s, back within ~1 s). The new values go in at the bottom of the dip, which masks the start of the lines' glide.
 - H shows a preset's name while page 2 matches it. Changing page-1 knobs doesn't switch H to USER.
 - FUNC+turn H = STOCK on both pages.
 
@@ -94,6 +102,8 @@ PUMP replaced DUCK, which cost ~1,860 (+20 %). Settings you aren't using cost no
 | Defaults vs stock | same lines, same decay; FUNC+turn on everything gives back the exact stock gain table |
 | PUMP 100 % at 1/4, 98 BPM | the reverb dips to silence every ~612 ms (one beat), stopped and playing |
 | PUMP at 1/8 | dips every ~300 ms |
+| Presets (0.9) | stepping H one at a time loads all 19 in order, each with its page-1 DECAY; DUB turns PRE sync on at 1/8D and the next preset turns it off |
+| Presets (0.8) | nothing loads while H turns; it loads ~0.38 s after H rests, inside a dip of about −6 dB; 4 steps up from STOCK lands on ECHOES |
 | Preset names (0.7.1) | stepping H up and down shows each preset by name in turn; editing a knob gives USER; the next step lands on the last preset |
 | Step lock | track 1's step reads arrive every 153 ms (a 16th at 98 BPM) and place PUMP in the bar |
 | LOFI 3.2 kHz / 1 kHz | 93 % / 98 % of samples held (matches 1 − rate/48k) |
