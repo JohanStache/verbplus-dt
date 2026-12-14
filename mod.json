@@ -1,0 +1,99 @@
+{
+ "id": "verbplus-dt",
+ "version": "0.7.1",
+ "title": "VERB+ (the stock reverb opened up: SIZE, DIFF, TAIL, WIDTH, MOD, RATE, WAVE, synced PRE, FREEZE)",
+ "category": "Effects",
+ "author": "JohanStache + Claude",
+ "license": "GPL-2.0-or-later",
+ "description": "The Digitakt's own reverb, the same code at the same CPU cost, with its insides on a second page: the eight delay lines' length (0.35x-2.3x, gliding), the diffusers' strength, bank 2's decay against bank 1's, stereo width, the LFO's depth, rate and shape, pre-delay synced to the tempo, and FREEZE on YES. Page 1 is the stock page. Kept in the pattern; at the defaults it is the stock reverb.",
+ "device": "digitakt-mk1",
+ "os": "1.54",
+ "sources": [
+  "vp.s",
+  "vp.c"
+ ],
+ "sites": [
+  {
+   "addr": "0x40072034",
+   "stock": "48798000ea70",
+   "op": "jsr",
+   "target": "vp_rvpre"
+  },
+  {
+   "addr": "0x40072052",
+   "stock": "a93c000000a0",
+   "op": "jsr",
+   "target": "vp_rvpost"
+  },
+  {
+   "addr": "0x40073f24",
+   "stock": "d5fc40190390",
+   "op": "bytes",
+   "kind": "code",
+   "new": "d5fc00000000",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:GT",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x40074154",
+   "stock": "d5fc401903a0",
+   "op": "bytes",
+   "kind": "code",
+   "new": "d5fc00000000",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:GT",
+     16
+    ]
+   ]
+  },
+  {
+   "addr": "0x400d567c",
+   "stock": "2a4138680382",
+   "op": "jsr",
+   "target": "lpstub"
+  }
+ ],
+ "subscribe": [
+  {
+   "event": "ev_tick",
+   "fn": "vp_tick",
+   "order": 70
+  },
+  {
+   "event": "ev_draw",
+   "fn": "vp_draw",
+   "order": 70
+  },
+  {
+   "event": "ev_key",
+   "fn": "vp_key",
+   "order": 30
+  },
+  {
+   "event": "ev_enc",
+   "fn": "vp_enc",
+   "order": 30
+  },
+  {
+   "event": "ev_gen_trig",
+   "fn": "vp_gen",
+   "order": 90
+  }
+ ],
+ "requires": [
+  "core",
+  "seq-events"
+ ],
+ "resources": {
+  "core": "4.3"
+ }
+}
