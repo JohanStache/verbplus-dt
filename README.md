@@ -6,6 +6,20 @@ VERB+ is the Digitakt's own reverb with a second page of settings. It runs the s
 
 With every page-2 setting at its default, the reverb is the stock one.
 
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Reverb page 1](docs/page1.png) | ![Reverb page 1, PRE synced](docs/page1_sync.png) |
+| The stock reverb page (FUNC+AMP) | FUNC+PRE: pre-delay in note values |
+| ![Reverb page 2](docs/page2.png) | ![Reverb page 2, FREEZE on](docs/page2_freeze.png) |
+| Page 2: RIGHT or FUNC+AMP again | YES: FREEZE |
+| ![Track 16 FLTR](docs/track16_fltr.png) | ![Track 16 AMP](docs/track16_amp.png) |
+| Track 16, FLTR: the performance page, with the HPF/LPF box | Track 16, AMP: the rest, and FREEZE |
+| ![Track 16 LFO](docs/track16_lfo.png) | ![Track 16 TRIG 2/2](docs/track16_trig2_throw.png) |
+| Track 16, LFO: DEST picks the reverb's parameter | TRIG 2/2 (MUTE+): ring-out and INPUT THROW |
+
 ## Flashing
 
 There's also `build/Digitakt_OS1.54_verbplus0.26_chrd0.1_mp1.12_muteplus0.4_digihealth1.2.syx` (**VPCQ**): the same with CHRD 0.1 and machine-pages 1.12.
