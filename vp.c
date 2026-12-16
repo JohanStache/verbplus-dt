@@ -5,7 +5,7 @@
    moves), fed through eight all-pass diffusers. Its delay lines live in SDRAM and reach the CPU by DMA, which is
    why it is cheap. VERB+ changes what it is given, not how it runs: the same code, the same DMA, the same cost.
 
-   Page 1 is the stock reverb page, unchanged. Page 2 (RIGHT, or FUNC+AMP again; LEFT, NO or FUNC+AMP go back):
+   Page 1 is the stock reverb page, unchanged. Page 2 (RIGHT, or FUNC+AMP again; LEFT or FUNC+AMP go back, NO leaves the reverb):
      A SIZE   the eight lines' lengths, 0.35x .. 2.30x (the diffusers follow up to 1.24x, lines 4 and 8 up to
               1.17x), gliding to a new size
      B DIFF   the diffusers' strength, 0 .. 125 % of stock
@@ -76,7 +76,46 @@ static volatile int dipreq, dipbot;               /* the preset change's level d
 static int dipph, dipn, dg=4096;
 static const unsigned PPER[7]={65536,87381,131072,174763,262144,524288,1048576};   /* the RATE, in 16ths (Q16) */
 static const char *PRN[7]={"1/16","1/8T","1/8","1/4T","1/4","1/2","1BAR"};
-void vp_gen(int track,int step,int first,unsigned*trig){ (void)trig; if(track==0&&first) pstep=step; }
+/* ---------------- the FX track: track 16 automates the reverb ----------------
+   Track 16 (a MIDI track) holds the reverb's automation as ordinary locks on its 8 CC VAL knobs: PRE DECAY HPF LPF
+   (page 1) and SIZE WIDE PUMP LOFI (page 2). In live rec, turning one of those on the reverb pages records a lock on
+   track 16 through the firmware's own live-rec routine. Playing, a lock holds from its step until track 16's next
+   trig; a trig without that lock, or the sequencer stopping, hands the knob back. Traced in OS 1.54 (as DELAY+):
+     0x40015ae8(seq, track, param, value)  live rec's "record a lock", a no-op unless recording; seq = *0x421fab90
+     CC VAL 1-8 are params 148-155, lock slots 25-32; the locks are at pattern + 0x38F0 + track*6965 +
+     (step*54 + slot)*2 (0xFFFF: none); a step's trig word (pattern + track*911 + step*2) has bit 0 for a trig */
+#define ACTTRK (*(volatile unsigned*)0x4197c6b4)                  /* core's fw_active_track, 0-15 */
+static int ccson, ccvon, vacc[9], lfoon, dacc;                                /* track 16's AMP / FLTR page is showing (ccs_draw, ccv_draw) */
+#define FXT       15                                      /* track 16 */
+#define SEQOBJ    (*(void**)0x421fab90)
+#define REC_LOCK  ((void(*)(void*,int,int,int))0x40015ae8)
+/* 16 slots: CC VAL 1-8 (the FLTR page, params 148-155, lock slots 25-32) and CC SELECT 1-8 (the AMP page, params
+   156-163, lock slots 33-40). Each drives a page-1 value (K_PAR: its offset in the reverb's settings) or a page-2
+   setting (K_SET); K_FRZ is FREEZE (0.21): its CC value rests at 64, so a turn up switches it
+   on and a turn down off; a lock below 64 is off, from 64 on. */
+/* Laid out as the reverb's own pages (0.19): CC VAL 1-8 are page 1's A-H, CC SELECT 1-8 page 2's A-G, then FREEZE (YES). */
+enum { A_PRE, A_DEC, A_SIZE, A_WIDE, A_HPF, A_LPF, A_LOFI, A_PUMP, A_FREQ, A_GAIN, A_TAIL, A_DIFF, A_RATE, A_REV, A_VOL, A_FRZ, A_N };   /* the performance layout (0.24) */
+enum { K_PAR, K_SET, K_FRZ };
+static const u8 AK[A_N]={K_PAR,K_PAR,K_SET,K_SET,K_PAR,K_PAR,K_SET,K_SET, K_PAR,K_PAR,K_SET,K_SET,K_SET,K_PAR,K_PAR,K_FRZ};
+static const u8 AA[A_N]={0,2,S_SIZE,S_WIDTH,8,10,S_LOFI,S_PUMP, 4,6,S_TAIL,S_DIFF,S_PRATE,14,12,0};
+static volatile int aut[A_N]={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};   /* the slot's lock playing now (8.8, 0..127), or -1 */
+static int apid(int k){ return k<8? 148+k : 156+(k-8); }   /* CC VAL 1-8, CC SELECT 1-8 */
+static int senc(int i,int v){ int m=SMAX[i]; return m==127? v<<8 : ((v*127+m/2)/m)<<8; }   /* a setting as 8.8 0..127 */
+static int sdec(int i,int v8){ int m=SMAX[i], x=v8>>8; if(m!=127) x=(x*m+63)/127; return x>m? m : x; }
+static volatile int aidle;
+static int lk(u8*p,int st,int k){ u8*a=p+0x38F0+FXT*6965+(st*54+25+k)*2; return (a[0]<<8)|a[1]; }
+/* the LFO page (0.26): its DEST list, the reverb's parameters (REV, a switch, and FREEZE are left out) */
+#define LFO_KIT 0x8ac                                             /* track 16's LFO page in the kit */
+#define LFO_ND  15
+static const u8 LD[LFO_ND]={0,A_PRE,A_DEC,A_SIZE,A_WIDE,A_HPF,A_LPF,A_LOFI,A_PUMP,A_FREQ,A_GAIN,A_TAIL,A_DIFF,A_RATE,A_VOL};
+static const char *const LDN[LFO_ND]={"---","PRE","DECAY","SIZE","WIDE","HPF","LPF","LOFI","PUMP","FREQ","GAIN","TAIL","DIFF","RATE","VOL"};
+#include "lfo.h"
+void vp_gen(int track,int step,int first,unsigned*trig){ (void)trig;
+  if(track==0&&first) pstep=step;
+  if(track==FXT&&first){ u8*p=PATP; if(!p) return; aidle=0; step&=63;
+    int trg=p[FXT*911+step*2+1]&1;
+    for(int k=0;k<A_N;k++){ int v=lk(p,step,k); if(v!=0xffff) aut[k]=v>0x7f00? 0x7f00 : v; else if(trg) aut[k]=-1; }
+    lfo_lockrow(p,step,trg); } }
 static int exp2q(int e){ if(e<0) e=0; int s=e>>6; if(s>30) return 0; return ((int)EXP2F[e&63]<<16)>>s; }   /* 2^(-e/64), Q31 */
 static int isqrt(unsigned v){ unsigned r=0, b=1u<<30; while(b>v) b>>=2; while(b){ if(v>=r+b){ v-=r+b; r=(r>>1)+b; } else r>>=1; b>>=2; } return r; }
 /* 1/64 1/32T 1/32 1/16T 1/16 1/8T 1/16D 1/8 1/4T 1/8D 1/4, as 1/48ths of a beat */
@@ -93,10 +132,25 @@ static void reload(void){                                        /* the settings
   for(int i=0;i<S_N;i++){ int v=0; for(int b=0;b<SB[i];b++,o++){ int x= o<32? (lo>>o)&1 : (hi>>(o-32))&1; v|=x<<b; }
     v^=SD[i]; if(v>SMAX[i]) v=SMAX[i]; S[i]=v; if(v!=SD[i] && !(i==S_PRATE&&!S[S_PUMP])) isdef=0; }   /* RATE counts only with PUMP on */
   frz= (hi>>(B_FRZ-32))&1; if(frz) isdef=0; }
+#include "fxm.h"
+#include "mtype.h"
+/* a trig on the FX track fires: THROW opens the input for its LEN (0.25) */
+void vp_fnotes(int track,int step,signed char*notes){ if(track!=FXT) return; lfo_trig=1; if(notes[0]>=0) thr_fire(step); }   /* and the LFO's trig (0.26) */
 int vp_pre(u8 **slot){
-  static int cnt; int *in=(int*)0x8000ea70; u8 *par=*slot;
+  static int cnt; int *in=fxm_in((int*)0x8000ea70); u8 *par=*slot;   /* track 16 muted: no new input */
   if(!ready){ for(int i=0;i<1024;i++) GT[i]=STOCK_G[i]; for(int i=0;i<8;i++){ curlen[i]=L0[i]; curdif[i]=D0[i]; G0[i]=RV_DIFG[i]; } ready=1; }
-  if(!(cnt++&7)) reload();
+  if(!(cnt++&7)){ reload(); mread(); }
+  /* the FX track's locks: page-2 settings over the pattern's, page-1 knobs over the firmware's working copy */
+  if(++aidle>3000){ aidle=3000; for(int k=0;k<A_N;k++) aut[k]=-1; }   /* stopped (~2 s without a step): the knobs */
+  for(int k=0;k<A_N;k++){ int v=aut[k]; if(v<0) continue;
+    if(AK[k]==K_PAR){ par[AA[k]]=v>>8; par[AA[k]+1]=v&255; }
+    else if(AK[k]==K_SET){ int i=AA[k], x=sdec(i,v); S[i]=x; if(x!=SD[i]&&!(i==S_PRATE&&!S[S_PUMP])) isdef=0; }
+    else { frz= v>=0x4000; if(frz) isdef=0; } }
+  /* the LFO page (0.26): its output added to DEST's value, the knob's or the lock playing */
+  { int o=lfo_block();
+    if(o){ int a=LD[lfo_dest()]; u8*k=*(u8**)0x800019ac; isdef=0;
+      if(AK[a]==K_PAR){ int b= aut[a]>=0? aut[a] : k? *(u16*)(k+0x530+50+AA[a]) : 0, v=lfo_mv(b,o,0,0x7f00); par[AA[a]]=v>>8; par[AA[a]+1]=v&255; }
+      else if(AK[a]==K_SET){ int i=AA[a], b= aut[a]>=0? sdec(i,aut[a]) : sget(i); S[i]=lfo_mv(b,o,0,SMAX[i]); } } }
   int dec=par[2]&127;
   /* PUMP: scale the reverb's VOL (par +12, the smoothed copy the reverb is about to use) by the curve */
   { int t=TEMPO; if(t<2400) t=2400;
@@ -124,6 +178,7 @@ int vp_pre(u8 **slot){
       int w=isqrt((unsigned)(smp-37)<<16); if(w>32767) w=32767;
       par[0]=w>>8; par[1]=w&255; wrote=w; }
     else if(wrote>=0){ if(cur==wrote){ par[0]=saved>>8; par[1]=saved&255; } wrote=-1; } }
+  if(mdead) isdef=0;                                             /* MUTE+'s SHORT or KILL ran out: the tank is held empty below */
   if(isdef){                                                     /* stock: once the lines have glided back, hand it all back */
     int home=1; for(int i=0;i<8;i++) if(curlen[i]!=L0[i]||curdif[i]!=D0[i]) home=0;
     if(home){
@@ -162,6 +217,7 @@ int vp_pre(u8 **slot){
       int e= frz? 0 : ((LG[dec*8+i]*curlen[i])/L0[i])>>6;      /* -log2(2g) in 1/64 steps */
       if(i>=4&&!frz) e=(e<<12)/tl;
       GT[dec*8+i]=exp2q(e)>>1; } }
+  if(mdead){ for(int i=0;i<8;i++) GT[dec*8+i]=0; ldec=-1; }        /* every line's gain 0: the tail is cleared */
   if(frz) for(int i=0;i<64;i++) in[i]=0;
   return (int)in;
 }
@@ -176,7 +232,7 @@ void vp_post(void){
   int w=S[S_WIDTH];
   if(w!=64){ int k=(w*8150)/127;                                 /* 0 .. 1.99, Q12 */
     for(int i=0;i<64;i+=2){ int m=(o[i]>>1)+(o[i+1]>>1), sd=(o[i]>>1)-(o[i+1]>>1);
-      sd=(sd>>12)*k; o[i]=sadd(m,sd); o[i+1]=sadd(m,-sd); } }
+      sd=(sd>>12)*k; o[i]=sadd(m,sd); o[i+1]=sadd(m,-sd); } }  { int e0; mstep(&e0); mramp(o,e0,menv); }                      /* MUTE+'s SHORT and KILL: the output */
 }
 
 /* ---------------- drawing ---------------- */
@@ -337,34 +393,66 @@ static void draw1(void){
 
 /* ---------------- the UI events (elekloader core) ---------------- */
 static int eacc[9], func_dn;
+static int lastpg=0x14, nofix;
 int vp_key(void*brain,void*ev){ (void)brain;
   int code=*(int*)((char*)ev+12), act=*(int*)((char*)ev+16);
   if(code==1){ func_dn=act&1; if(!func_dn){ p1latch=0; p1f=0; } return 0; }
+  if(code==12 && !pg2 && !p1vis && (ccvon||ccson) && ACTTRK==FXT){  /* YES on track 16's MIDI pages: FREEZE (0.24) */
+    if(act==1){ sbit(B_FRZ,!bit(B_FRZ)); p1dirty=1; if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(A_FRZ),bit(B_FRZ)? 0x7f00 : 0); } return 1; }
+  /* NO on either page leaves it, for the page the track was on: the key is handed on as that page's key */
+  if(code==13){
+    if(act==1 && (pg2||p1vis)){ pg2=0; onp=0; p1vis=0; nofix=1; *(int*)((char*)ev+12)=lastpg; return 0; }
+    if(act!=1 && nofix){ nofix=0; *(int*)((char*)ev+12)=lastpg; return 0; } }
+  if(act==1 && code>=0x14 && code<=0x17) lastpg=code;            /* SRC FLTR AMP LFO: the page to go back to */
   if(act==3){
     if(code==0x16){ if(onp&&!pg2){ pg2=1; return 1; } if(pg2){ pg2=0; return 1; } onp=1; pg2=0; return 0; }
     onp=0; pg2=0; return 0; }
   if(act!=1) return pg2&&(code==12||code==13||code==16||code==17);
   if(code>=0x13&&code<=0x17){ onp=0; pg2=0; return 0; }
   if(pg2){
-    if(code==16||code==13){ pg2=0; return 1; }
-    if(code==12){ sbit(B_FRZ,!bit(B_FRZ)); return 1; }        /* YES: FREEZE */
+    if(code==16){ pg2=0; return 1; }                              /* LEFT: back to page 1 */
+    if(code==12){ sbit(B_FRZ,!bit(B_FRZ)); if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(A_FRZ),bit(B_FRZ)? 0x7f00 : 0); return 1; }   /* YES: FREEZE (live rec: a lock) */
     if(code==17) return 1;
     return 0; }
   if(onp&&code==17){ pg2=1; return 1; }
   return 0;
 }
 /* a detent is 4; a fast turn goes further; FUNC+turn puts a setting back to stock */
+/* one slot's knob turned on track 16's MIDI pages (0.24) */
+static int slotturn(int a,int k,int d){ u8*kt=KITP; if(!kt) return 0; u16*fx=(u16*)(kt+0x530+50); int kd=AK[a];
+  if(kd==K_FRZ){ if(!d) return 1; sbit(B_FRZ,d>0); p1dirty=1; if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(A_FRZ),d>0? 0x7f00 : 0); return 1; }   /* up on, down off */
+  if(kd==K_PAR){ int o=AA[a]>>1;
+    if(a==A_PRE){ int v=sget(S_PRE);                               /* PRE: FUNC+turn switches tempo sync, as on the reverb page */
+      if(func_dn){ if(p1latch) return 1; p1f+=d; if(p1f>=4||p1f<=-4){ p1f=0; p1latch=1;
+          if(v){ lastpre=v; sset(S_PRE,0); } else sset(S_PRE,lastpre); p1dirty=1; } return 1; }
+      p1f=0;
+      if(v){ p1a+=d; int n=p1a/8; p1a-=n*8;
+        if(n){ v+=n; if(v<1) v=1; if(v>11) v=11; sset(S_PRE,v); lastpre=v; p1dirty=1; } return 1; } }
+    if(a==A_REV){ if(!d) return 1; fx[o]= d>0? 0x100 : 0; FX_APPLY(kt+0x530); p1dirty=1; return 1; }   /* REV: up POST, down PRE */
+    vacc[k]+=d; int n=vacc[k]/4; if(!n) return 1; vacc[k]-=n*4;    /* a detent a step, faster on a fast turn */
+    { int q= d<0? -d : d; if(q>=24) n*=4; else if(q>=12) n*=2; }
+    int v=(fx[o]>>8)+n; if(v<0) v=0; if(v>127) v=127; fx[o]=v<<8; FX_APPLY(kt+0x530); p1dirty=1; return 1; }
+  int i=AA[a];
+  if(func_dn){ eacc[k]=0; sset(i,SD[i]); return 1; }           /* FUNC+turn: back to stock at once */
+  eacc[k]+=d; int n=eacc[k]/4; if(!n) return 1; eacc[k]-=n*4;
+  if(SMAX[i]==127){ int q= d<0? -d : d; if(q>=24) n*=4; else if(q>=12) n*=2; }
+  else { eacc[k]+=n*4; n=eacc[k]/12; eacc[k]-=n*12; if(!n) return 1; }     /* the short lists: three detents a step */
+  { int v0=sget(i); sset(i,v0+n); if(sget(i)!=v0 && SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(a),senc(i,sget(i))); }   /* live rec: a lock on track 16 */
+  return 1; }
 int vp_enc(void*brain,void*ev){ (void)brain; int k=*(int*)((char*)ev+12), d=*(int*)((char*)ev+16);
-  if(!pg2&&p1vis&&k==1){                                           /* page 1's PRE knob */
-    int v=sget(S_PRE);
-    if(func_dn){ if(p1latch) return 1;                             /* one switch a FUNC press */
-      p1f+=d; if(p1f>=4||p1f<=-4){ p1f=0; p1latch=1;
-        if(v){ lastpre=v; sset(S_PRE,0); } else sset(S_PRE,lastpre); p1dirty=1; } return 1; }
-    p1f=0;
-    if(!v) return 0;                                               /* milliseconds: the stock knob */
-    p1a+=d; int n=p1a/8; p1a-=n*8;                               /* two detents a step */
-    if(n){ v+=n; if(v<1) v=1; if(v>11) v=11; sset(S_PRE,v); lastpre=v; p1dirty=1; }
+  if(!pg2&&p1vis&&k==1){                                           /* the reverb page's PRE knob */
+    if(func_dn||sget(S_PRE)) return slotturn(A_PRE,k,d);
+    return 0; }                                                    /* milliseconds: the stock knob */
+  int mid= !pg2 && !p1vis && ACTTRK==FXT && k>=1 && k<=8;          /* track 16's MIDI pages: the performance layout (0.24) */
+  if(mid && lfoon && !ccvon && !ccson){                             /* the LFO page: DEST picks the reverb's parameter, no confirm */
+    if(k!=4) return 0;
+    dacc+=d; int n=dacc/8; if(!n) return 1; dacc-=n*8;              /* two detents a step */
+    u8*kt=KITP; if(!kt) return 1; int v=lfo_dest()+n; if(v<0) v=0; if(v>LFO_ND-1) v=LFO_ND-1;
+    *(volatile u16*)(kt+LFO_KIT+6)=v; p1dirty=1;                     /* the low byte: the firmware reads none */
+    if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,55,v);                           /* live rec: a DEST lock */
     return 1; }
+  if(mid && ccvon) return slotturn(k-1,k,d);
+  if(mid && ccson) return slotturn(8+k-1,k,d);
   if(!pg2||k<1||k>8) return 0;
   int i=k-1;
   if(i==S_PRE){                                                   /* H: the presets, three detents a step */
@@ -374,15 +462,94 @@ int vp_enc(void*brain,void*ev){ (void)brain; int k=*(int*)((char*)ev+12), d=*(in
     p+=n; if(p<0) p=0; if(p>NP-1) p=NP-1; ppend=p; prest=PREST; return 1; }
   if(func_dn){ eacc[k]=0; sset(i,SD[i]); return 1; }           /* FUNC+turn: back to stock at once */
   eacc[k]+=d; int n=eacc[k]/4; if(!n) return 1; eacc[k]-=n*4;
-  if(SMAX[i]==127){ int a= d<0? -d : d; if(a>=24) n*=4; else if(a>=12) n*=2; }
+  if(SMAX[i]==127){ int q= d<0? -d : d; if(q>=24) n*=4; else if(q>=12) n*=2; }
   else { eacc[k]+=n*4; n=eacc[k]/12; eacc[k]-=n*12; if(!n) return 1; }     /* the short lists: three detents a step */
-  sset(i,sget(i)+n);
+  { int v0=sget(i); sset(i,v0+n);
+    if(sget(i)!=v0 && SEQOBJ) for(int a=0;a<A_N;a++) if(AK[a]==K_SET&&AA[a]==i) REC_LOCK(SEQOBJ,FXT,apid(a),senc(i,sget(i))); }   /* live rec: a lock on track 16 */
   return 1;
 }
 static int prev;
-void vp_tick(void*ctrl){ if(pg2||prev||p1dirty) ((u8*)ctrl)[0x20]=1; prev=pg2; p1dirty=0;
+/* page 2 asks for a redraw only when something it shows has changed: the settings (the flag bits), FREEZE and
+   the preset H is browsing to; opening or closing it, and page 1's synced PRE, redraw once */
+static unsigned lsig=0xffffffffu;
+static unsigned vsig(void){ u8*p=PATP; unsigned s=(unsigned)(ppend+1)*977u+(unsigned)(papply+1)*131u;
+  if(p) for(int t=0;t<14;t++) s=s*31u+(*(volatile u16*)(p+911*t+0x382)&0x3900u);
+  return s; }
+static u8 *akit; static u16 alast[A_N];
+static void arec(void){ u8*k=KITP; if(!k) return; u16*fx=(u16*)(k+0x530+50);
+  if(k!=akit){ akit=k; for(int i=0;i<A_N;i++) if(AK[i]==K_PAR) alast[i]=fx[AA[i]>>1]; return; }    /* a new kit: nothing was turned */
+  for(int i=0;i<A_N;i++){ if(AK[i]!=K_PAR) continue; u16 v=fx[AA[i]>>1];
+    if(v!=alast[i]){ alast[i]=v; if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(i),v>0x7f00? 0x7f00 : v); } } }
+/* The FX track's dials follow the reverb: track 16's CC VAL1-8 (in the kit, 8.8) are kept at where each setting is, so
+   the CC Value page shows it. Both ways: turning a dial there sets the reverb too. The base values only, not the locks
+   playing. A dial and its setting both moved at once (a new kit or pattern) means the reverb's value wins. */
+static int clc[A_N], cle[A_N], cinit; static u8 *ckit;
+static int ceget(int k,u16*fx){ return AK[k]==K_PAR? fx[AA[k]>>1] : AK[k]==K_SET? senc(AA[k],sget(AA[k])) : 0x4000; }   /* FREEZE's dial rests at 64 */
+static int csync(void){ u8*k=KITP; if(!k) return 0; u16*fx=(u16*)(k+0x530+50), *cc=(u16*)(k+0x8dc); int dirty=0, apply=0;
+  if(k[0x918]!=0xff){ k[0x918]=0xff; dirty=1; }      /* VAL1-8 always on: no FUNC+push to switch them on (bit n = VALn+1) */
+  if(k!=ckit||!cinit){ ckit=k; cinit=1; for(int i=0;i<A_N;i++){ int e=ceget(i,fx); cc[i]=e; clc[i]=e; cle[i]=e; } return 1; }
+  for(int i=0;i<A_N;i++){ int c=cc[i], e=ceget(i,fx);
+    if(c!=clc[i] && e==cle[i]){                                  /* turned on the CC Value page */
+      if(AK[i]==K_FRZ){ int on= c>0x4000; sbit(B_FRZ,on); cc[i]=0x4000; clc[i]=0x4000; cle[i]=0x4000; dirty=1;   /* up from 64: on, down: off */
+        if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(i),on? 0x7f00 : 0); continue; }
+      clc[i]=c; if(c>0x7f00) c=0x7f00;
+      if(AK[i]==K_PAR){ fx[AA[i]>>1]=c; alast[i]=c; apply=1; } else sset(AA[i],sdec(AA[i],c));
+      cle[i]=ceget(i,fx); }
+    else if(e!=cle[i] || c!=clc[i]){ cc[i]=e; clc[i]=e; cle[i]=e; dirty=1; } }   /* the reverb moved: the dial follows */
+  if(apply) FX_APPLY(k+0x530);
+  return dirty; }
+void vp_tick(void*ctrl){ int cs=csync(); arec(); int d= cs || p1dirty || pg2!=prev;
+  if(pg2){ unsigned s=vsig(); if(s!=lsig){ lsig=s; d=1; } } else lsig=0xffffffffu;
+  if(d) ((u8*)ctrl)[0x20]=1; prev=pg2; p1dirty=0;
   if(ppend>=0 && --prest<=0){ papply=ppend; plast=ppend; ppend=-1; dipreq=1; }    /* H rested: dip, then load */
   if(dipbot){ dipbot=0; if(papply>=0){ loadp(papply); papply=-1; } } }
+#include "ccl.h"
+#include "ccs.h"
+#include "ccv.h"
+static const char *const CCN[8]={"PRE","DECAY","SIZE","WIDE","HPF","LPF","LOFI","PUMP"};     /* FLTR (0.24) */
+static const char *const CSN[8]={"FREQ","GAIN","TAIL","DIFF","RATE","REV","VOL","FREEZE"};   /* AMP (0.24) */
+static const char *const PDN[12]={"","1/64","1/32T","1/32","1/16T","1/16","1/8T","1/16D","1/8","1/4T","1/8D","1/4"};
+static void cpy5(char*m,const char*t){ int n=0; while(t[n]&&n<5){ m[n]=t[n]; n++; } m[n]=0; }
+/* a slot's value as text for its box, and its bar (0..127) */
+static void sval(int a,u16*fx,char*m,int*pos){ int kd=AK[a];
+  if(kd==K_FRZ){ cpy5(m, bit(B_FRZ)? "ON" : "OFF"); *pos= bit(B_FRZ)? 127 : 0; return; }
+  if(kd==K_PAR){ int x=fx[AA[a]>>1]>>8; *pos=x;
+    if(a==A_PRE&&sget(S_PRE)){ int p=sget(S_PRE); cp(m,PDN[p]); *pos=p*127/11; }   /* PRE in note values */
+    else if(a==A_REV){ cp(m, x? "POST" : "PRE"); *pos= x? 127 : 0; }   /* REV: the comp, post or pre */
+    else num(m,x); return; }
+  *pos=ceget(a,fx)>>8;
+  { char mm[8], uu[4]; int i=AA[a]; fmt(i,sget(i),mm,uu); int n=0; for(int q=0;mm[q]&&n<5;q++) m[n++]=mm[q]; for(int q=0;uu[q]&&n<5;q++) m[n++]=uu[q]; m[n]=0; } }
+/* HPF and LPF as one box over knobs E and F, drawn as the stock reverb page draws its filter: each corner 0.4 px a step
+   in from the left (here 3/8, the box being a little narrower), 45 degree slopes and a dotted line down from each
+   corner; an LPF corner left of the HPF corner, or past the right edge, is not drawn. */
+static void fbox(u16*fx){
+  for(int x=20;x<=70;x++) for(int y=38;y<=58;y++) pxc(x,y);
+  hl(22,68,40); hl(22,68,56); for(int y=41;y<=55;y++){ px(21,y); px(69,y); }
+  int h=22+((fx[4]*3+1024)>>11), l=22+((fx[5]*3+1024)>>11);      /* HPF at +8, LPF at +10: 8.8, 3/8 px a step */
+  int lv= l>=h && l<=68; int e= lv? l : 68;
+  for(int x=h;x<=e;x++) px(x,46);
+  if(h>22){ for(int i=1;i<=9;i++) if(h-i>=22) px(h-i,46+i); for(int y=42;y<=54;y+=2) px(h,y); }
+  if(lv){ for(int i=1;i<=9;i++) if(l+i<=68) px(l+i,46+i); for(int y=42;y<=54;y+=2) px(l,y); } }
+/* the LFO page (0.26): told by the MID box letter and knob D's stock DEST label; the DEST box shows the reverb's
+   parameter, and knob D picks it (lfo.h) */
+static const unsigned char LFS[20]={31,17,17,14,0,31,21,21,17,0,18,21,21,9,0,1,31,1,0,0};
+static int lfopage(const unsigned*w){ if(!ccl_box(w,CCL_H)) return 0;
+  for(int i=0;i<20;i++) if((w[(CCX(3)+i)*2]&0x1fu)!=LFS[i]) return 0; return 1; }
+static void lfodraw(void){ unsigned*w=(unsigned*)fb; lfoon=lfopage(w); if(!lfoon) return;
+  int bx=99, by=14; for(int x=bx-1;x<=bx+23;x++) for(int y=by-3;y<=by+17;y++) pxc(x,y);
+  hl(bx+1,bx+21,by-1); hl(bx+1,bx+21,by+15); for(int y=by;y<=by+14;y++){ px(bx,y); px(bx+22,y); }
+  const char*n=LDN[lfo_dest()]; int l=0; while(n[l]) l++;
+  if(l*6-1<=19) t57(bx+11-(l*6-1)/2,by+4,n); else t35(bx+11-(l*4-1)/2,by+5,n); }
+static void ccvvals(void){ u8*k=KITP; if(!k){ ccvon=0; return; } u16*fx=(u16*)(k+0x530+50); char v[8][6]; int pos[8];
+  for(int j=0;j<8;j++) sval(j,fx,v[j],&pos[j]);
+  ccvon=ccv_draw(fb,CCL_H,CCN,v,pos);
+  if(ccvon) fbox(fx); }
+static void ccsvals(void){ u8*k=KITP; if(!k) return; u16*fx=(u16*)(k+0x530+50); char v[8][6]; int pos[8];
+  for(int j=0;j<8;j++) sval(8+j,fx,v[j],&pos[j]);
+  ccson=ccs_draw(fb,CCL_H,CSN,v,pos); }
 void vp_draw(void*bmp,void*ctrl){ (void)bmp; (void)ctrl; fb=FB; if(!fb) return;
+  if(!pg2){ ccvvals(); ccsvals(); lfodraw(); }                     /* the FX track's pages, drawn as boxes; the LFO page's DEST */
+  if(!pg2 && (ccvon||ccson) && bit(B_FRZ)){ int x0=124-w35("FREEZE");   /* FREEZE on (YES): a tag in the title bar */
+    for(int y=0;y<=9;y++) for(int x=x0-2;x<128;x++) pxc(x,y); t35(x0,2,"FREEZE"); }
   if(pg2){ p1vis=0; draw2(); return; }
   p1vis=onp&&onrev(); if(p1vis&&sget(S_PRE)) draw1(); }   /* opened with FUNC+AMP and still showing */

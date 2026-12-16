@@ -1,11 +1,11 @@
 {
  "id": "verbplus-dt",
- "version": "0.9",
+ "version": "0.26",
  "title": "VERB+ (the stock reverb opened up: SIZE, DIFF, TAIL, WIDTH, PUMP, LOFI, presets, synced PRE, FREEZE)",
  "category": "Effects",
  "author": "JohanStache + Claude",
  "license": "GPL-2.0-or-later",
- "description": "The Digitakt's own reverb, the same code, with a second page: the eight delay lines' length (0.35x-2.3x, gliding, decay time kept), diffusion, bank 2's decay against bank 1's, stereo width, PUMP (the reverb's level dips on each beat, locked to the sequencer), LOFI (the wet's sample rate down to 1 kHz), 13 presets that also set page 1, FREEZE on YES, and tempo-synced PRE on page 1 (FUNC+turn PRE). Kept in the pattern; at the defaults it is the stock reverb. Needs seq-events.",
+ "description": "The Digitakt's own reverb, the same code, with a second page: the eight delay lines' length (0.35x-2.3x, gliding, decay time kept), diffusion, bank 2's decay against bank 1's, stereo width, PUMP (the reverb's level dips on each beat, locked to the sequencer), LOFI (the wet at a lower sample rate, 48 kHz down to 1 kHz), 19 presets that also set page 1, FREEZE on YES, and tempo-synced PRE on page 1 (FUNC+turn PRE). Kept in the pattern; at the defaults it is the stock reverb. Needs seq-events.",
  "device": "digitakt-mk1",
  "os": "1.54",
  "sources": [
@@ -87,6 +87,11 @@
    "event": "ev_gen_trig",
    "fn": "vp_gen",
    "order": 90
+  },
+  {
+   "event": "ev_fire_notes",
+   "fn": "vp_fnotes",
+   "order": 95
   }
  ],
  "requires": [
