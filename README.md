@@ -1,4 +1,4 @@
-# VERB+ 0.26 for Digitakt MK1 (OS 1.54)
+# VERB+ 0.26.1 for Digitakt MK1 (OS 1.54)
 
 By JohanStache + Claude. GPL-2.0-or-later.
 
@@ -26,6 +26,8 @@ There's also `build/Digitakt_OS1.54_verbplus0.26_chrd0.1_mp1.12_muteplus0.4_digi
 
 
 Send `build/Digitakt_OS1.54_verbplus0.26_muteplus0.4_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLU**. It includes MUTE+ 0.4. With DELAY+ 0.23 as well, it's `Digitakt_OS1.54_verbplus0.26_delayplus0.23_muteplus0.4_digihealth1.2.syx` (**VDPU**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+
+0.26.1: the same code as 0.26, version bump only (the shop's "tested on a unit" note).
 
 0.26: LFO: The LFO page of track 16 (its LFO page) moves the reverb's own parameters. SPD, MULT, FADE, WAVE, PHAS, MODE and DEPTH work as on the stock LFO: a cycle takes 2048 / (SPD x MULT) steps at the tempo (the dotted MULTs at 120 BPM); WAVE TRI SINE SQR SAW EXP RMP RND; MODE FREE, TRIG (restarts at PHAS on each of the track's trigs), HOLD, ONE (one cycle) and HALF; FADE negative fades in, positive fades out after a trig. DEST lists the reverb's parameters (PRE DECAY SIZE WIDE HPF LPF LOFI PUMP FREQ GAIN TAIL DIFF RATE VOL) and takes them without a confirm. DEPTH 63 swings the parameter half its range each way around its knob or its lock. Every LFO knob locks and live-records as usual. DEST is kept in the low byte of the firmware's own DEST value, which the firmware reads as none, so the stock MIDI LFO stays idle.
 

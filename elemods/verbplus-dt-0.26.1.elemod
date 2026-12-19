@@ -1,7 +1,7 @@
 {
  "elemod": 2,
  "id": "verbplus-dt",
- "version": "0.26",
+ "version": "0.26.1",
  "title": "VERB+ (the stock reverb opened up: SIZE, DIFF, TAIL, WIDTH, PUMP, LOFI, presets, synced PRE, FREEZE)",
  "description": "The Digitakt's own reverb, the same code, with a second page: the eight delay lines' length (0.35x-2.3x, gliding, decay time kept), diffusion, bank 2's decay against bank 1's, stereo width, PUMP (the reverb's level dips on each beat, locked to the sequencer), LOFI (the wet at a lower sample rate, 48 kHz down to 1 kHz), 19 presets that also set page 1, FREEZE on YES, and tempo-synced PRE on page 1 (FUNC+turn PRE). Kept in the pattern; at the defaults it is the stock reverb. Needs seq-events.",
  "category": "Effects",
