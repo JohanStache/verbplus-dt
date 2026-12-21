@@ -1,4 +1,4 @@
-# VERB+ 0.27 for Digitakt MK1 (OS 1.54)
+# VERB+ 0.28 for Digitakt MK1 (OS 1.54)
 
 By JohanStache + Claude. GPL-2.0-or-later.
 
@@ -22,10 +22,12 @@ With every page-2 setting at its default, the reverb is the stock one.
 
 ## Flashing
 
-There's also `build/Digitakt_OS1.54_verbplus0.27_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx` (**VPCR**): the same with CHRD 0.1 and machine-pages 1.12.
+There's also `build/Digitakt_OS1.54_verbplus0.28_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx` (**VPCS**): the same with CHRD 0.1 and machine-pages 1.12.
 
 
-Send `build/Digitakt_OS1.54_verbplus0.27_muteplus0.4.1_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLV**. It includes MUTE+ 0.4.1. With DELAY+ 0.24 as well, it's `Digitakt_OS1.54_verbplus0.27_delayplus0.24_muteplus0.4.1_digihealth1.2.syx` (**VDPV**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+Send `build/Digitakt_OS1.54_verbplus0.28_muteplus0.4.1_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLW**. It includes MUTE+ 0.4.1. With DELAY+ 0.27 as well, it's `Digitakt_OS1.54_verbplus0.28_delayplus0.27_muteplus0.4.1_digihealth1.2.syx` (**VDPY**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+
+0.28: less work when nothing needs it, the same sound. The lock loop is skipped when no lock plays (stopped, it used to clear 16 slots every block), and PRE's synced value is worked out only when the tempo or the note changes, not every block. Stopped with nothing on, VERB+ and DELAY+ together went from ~250 cycles a block to almost nothing.
 
 0.27: lighter on the CPU, the same sound. WIDE's mid/side runs in assembly, the same output sample for sample (~1,500 → ~880 cycles a block). SIZE's glide stops working once the lines and diffusers have reached their lengths, and starts again when SIZE moves: that was ~560 cycles every block with any setting on, now ~110. PUMP drops to ~270 (was ~720) mostly through that. All of SIZE DIFF TAIL WIDE PUMP LOFI on: ~1,990 → ~1,350 (the mod's own code, emulator).
 

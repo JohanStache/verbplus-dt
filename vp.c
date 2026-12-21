@@ -102,7 +102,7 @@ static volatile int aut[A_N]={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}; 
 static int apid(int k){ return k<8? 148+k : 156+(k-8); }   /* CC VAL 1-8, CC SELECT 1-8 */
 static int senc(int i,int v){ int m=SMAX[i]; return m==127? v<<8 : ((v*127+m/2)/m)<<8; }   /* a setting as 8.8 0..127 */
 static int sdec(int i,int v8){ int m=SMAX[i], x=v8>>8; if(m!=127) x=(x*m+63)/127; return x>m? m : x; }
-static volatile int aidle;
+static volatile int aidle, anyaut;   /* anyaut (0.28): some slot has a lock playing */
 static int lk(u8*p,int st,int k){ u8*a=p+0x38F0+FXT*6965+(st*54+25+k)*2; return (a[0]<<8)|a[1]; }
 /* the LFO page (0.26): its DEST list, the reverb's parameters (REV, a switch, and FREEZE are left out) */
 #define LFO_KIT 0x8ac                                             /* track 16's LFO page in the kit */
@@ -114,8 +114,8 @@ void vp_gen(int track,int step,int first,unsigned*trig){ (void)trig;
   if(track==0&&first) pstep=step;
   if(track==FXT&&first){ u8*p=PATP; if(!p) return; aidle=0; step&=63;
     int trg=p[FXT*911+step*2+1]&1;
-    for(int k=0;k<A_N;k++){ int v=lk(p,step,k); if(v!=0xffff) aut[k]=v>0x7f00? 0x7f00 : v; else if(trg) aut[k]=-1; }
-    lfo_lockrow(p,step,trg); } }
+    int any=0; for(int k=0;k<A_N;k++){ int v=lk(p,step,k); if(v!=0xffff) aut[k]=v>0x7f00? 0x7f00 : v; else if(trg) aut[k]=-1; if(aut[k]>=0) any=1; }
+    anyaut=any; lfo_lockrow(p,step,trg); } }
 static int exp2q(int e){ if(e<0) e=0; int s=e>>6; if(s>30) return 0; return ((int)EXP2F[e&63]<<16)>>s; }   /* 2^(-e/64), Q31 */
 static int isqrt(unsigned v){ unsigned r=0, b=1u<<30; while(b>v) b>>=2; while(b){ if(v>=r+b){ v-=r+b; r=(r>>1)+b; } else r>>=1; b>>=2; } return r; }
 /* 1/64 1/32T 1/32 1/16T 1/16 1/8T 1/16D 1/8 1/4T 1/8D 1/4, as 1/48ths of a beat */
@@ -141,8 +141,8 @@ int vp_pre(u8 **slot){
   if(!ready){ for(int i=0;i<1024;i++) GT[i]=STOCK_G[i]; for(int i=0;i<8;i++){ curlen[i]=L0[i]; curdif[i]=D0[i]; G0[i]=RV_DIFG[i]; } ready=1; }
   if(!(cnt++&7)){ reload(); mread(); }
   /* the FX track's locks: page-2 settings over the pattern's, page-1 knobs over the firmware's working copy */
-  if(++aidle>3000){ aidle=3000; for(int k=0;k<A_N;k++) aut[k]=-1; }   /* stopped (~2 s without a step): the knobs */
-  for(int k=0;k<A_N;k++){ int v=aut[k]; if(v<0) continue;
+  if(aidle<=3000 && ++aidle>3000){ for(int k=0;k<A_N;k++) aut[k]=-1; anyaut=0; }   /* stopped (~2 s without a step): the knobs, once */
+  if(anyaut) for(int k=0;k<A_N;k++){ int v=aut[k]; if(v<0) continue;
     if(AK[k]==K_PAR){ par[AA[k]]=v>>8; par[AA[k]+1]=v&255; }
     else if(AK[k]==K_SET){ int i=AA[k], x=sdec(i,v); S[i]=x; if(x!=SD[i]&&!(i==S_PRATE&&!S[S_PUMP])) isdef=0; }
     else { frz= v>=0x4000; if(frz) isdef=0; } }
@@ -173,9 +173,12 @@ int vp_pre(u8 **slot){
   { static int wrote=-1, saved; int cur=(par[0]<<8)|par[1];
     if(S[S_PRE]){ int t=TEMPO; if(t<2400) t=2400;
       if(cur!=wrote) saved=cur;
-      int smp=((345600000/t)*PREDIV[S[S_PRE]])/48;              /* a beat is 345600000/t samples */
-      if(smp>16384) smp=16384; if(smp<38) smp=38;
-      int w=isqrt((unsigned)(smp-37)<<16); if(w>32767) w=32767;
+      static int lt=-1, lp=-1, lw;                                 /* worked out again only when the tempo or the note moves (0.28) */
+      if(t!=lt||S[S_PRE]!=lp){ lt=t; lp=S[S_PRE];
+        int smp=((345600000/t)*PREDIV[S[S_PRE]])/48;            /* a beat is 345600000/t samples */
+        if(smp>16384) smp=16384; if(smp<38) smp=38;
+        lw=isqrt((unsigned)(smp-37)<<16); if(lw>32767) lw=32767; }
+      int w=lw;
       par[0]=w>>8; par[1]=w&255; wrote=w; }
     else if(wrote>=0){ if(cur==wrote){ par[0]=saved>>8; par[1]=saved&255; } wrote=-1; } }
   if(mdead) isdef=0;                                             /* MUTE+'s SHORT or KILL ran out: the tank is held empty below */

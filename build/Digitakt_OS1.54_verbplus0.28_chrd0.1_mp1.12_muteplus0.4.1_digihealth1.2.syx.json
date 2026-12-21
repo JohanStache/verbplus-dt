@@ -63,9 +63,9 @@
   },
   {
    "id": "verbplus-dt",
-   "version": "0.27",
-   "file": "verbplus-dt-0.27.elemod",
-   "sha256": "bdf00a96953306f72ab608bb22e11a8c8e48ac3b7b7d71b5f1b8686f1841cca1",
+   "version": "0.28",
+   "file": "verbplus-dt-0.28.elemod",
+   "sha256": "d29aa87b194706782374f8eb8227760fbc0a1596e4e99c3ce19dd32a5987d592",
    "format": 2,
    "sites": 5,
    "regions": [],
@@ -102,8 +102,8 @@
    ]
   }
  ],
- "main_sha256": "6163f4cc6c981c58b512d936ab121c783e9cdd4bf2b223677a3799ebb0783180",
- "main_len": 2570220,
+ "main_sha256": "f42681897f714939b1fc84a2039f3b2c1ab4ef69f02be1d997b20ea9e2ce4fc6",
+ "main_len": 2570340,
  "link": {
   "order": [
    "core 4.4",
@@ -112,7 +112,7 @@
    "machine-pages 1.12",
    "muteplus-dt 0.4.1",
    "seq-events 0.1",
-   "verbplus-dt 0.27"
+   "verbplus-dt 0.28"
   ],
   "layout": {
    "boot": [
@@ -122,17 +122,17 @@
    "run_load": 1076222624,
    "ddr": [
     1203503104,
-    1203593548
+    1203593668
    ],
    "bss": [
-    1203593548,
-    1203641852
+    1203593668,
+    1203641980
    ],
    "fast": [
     2147546880,
     2147546880
    ],
-   "blob_len": 90540,
+   "blob_len": 90660,
    "payload": null,
    "sections": {
     "core .boot": 1076222528,
@@ -143,164 +143,164 @@
     "muteplus-dt .run": 1203558324,
     "seq-events .run": 1203563408,
     "verbplus-dt .run": 1203566304,
-    "core .bss": 1203593548,
-    "chrd-dt .bss": 1203593584,
-    "digihealth .bss": 1203596832,
-    "machine-pages .bss": 1203599484,
-    "muteplus-dt .bss": 1203636500,
-    "seq-events .bss": 1203636608,
-    "verbplus-dt .bss": 1203636940
+    "core .bss": 1203593668,
+    "chrd-dt .bss": 1203593704,
+    "digihealth .bss": 1203596952,
+    "machine-pages .bss": 1203599604,
+    "muteplus-dt .bss": 1203636620,
+    "seq-events .bss": 1203636728,
+    "verbplus-dt .bss": 1203637060
    },
-   "ddr_spare": 123396,
+   "ddr_spare": 123268,
    "fast_spare": 2304,
    "ddr_size": 262144,
    "fast_size": 2304
   },
   "tables": {
    "core_machines": {
-    "at": "0x47bd6008",
-    "entries": 1,
-    "entry": 4
-   },
-   "core_mpages": {
-    "at": "0x47bd6010",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_draw": {
-    "at": "0x47bd6014",
-    "entries": 3,
-    "entry": 4
-   },
-   "ev_enc": {
-    "at": "0x47bd6024",
-    "entries": 2,
-    "entry": 4
-   },
-   "ev_fire_cond": {
-    "at": "0x47bd6030",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_fire_locks": {
-    "at": "0x47bd6034",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_fire_notes": {
-    "at": "0x47bd6038",
-    "entries": 1,
-    "entry": 4
-   },
-   "ev_fire_step": {
-    "at": "0x47bd6040",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_fire_trig": {
-    "at": "0x47bd6044",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_fire_vel": {
-    "at": "0x47bd6048",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_fxmix": {
-    "at": "0x47bd604c",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_gen_notes": {
-    "at": "0x47bd6050",
-    "entries": 0,
-    "entry": 4
-   },
-   "ev_gen_trig": {
-    "at": "0x47bd6054",
-    "entries": 1,
-    "entry": 4
-   },
-   "ev_key": {
-    "at": "0x47bd605c",
-    "entries": 2,
-    "entry": 4
-   },
-   "ev_live_note": {
-    "at": "0x47bd6068",
-    "entries": 1,
-    "entry": 4
-   },
-   "ev_midi_cc": {
-    "at": "0x47bd6070",
-    "entries": 1,
-    "entry": 4
-   },
-   "ev_render_in": {
-    "at": "0x47bd6078",
-    "entries": 1,
-    "entry": 4
-   },
-   "ev_render_master": {
     "at": "0x47bd6080",
     "entries": 1,
     "entry": 4
    },
-   "ev_render_out": {
+   "core_mpages": {
     "at": "0x47bd6088",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_draw": {
+    "at": "0x47bd608c",
+    "entries": 3,
+    "entry": 4
+   },
+   "ev_enc": {
+    "at": "0x47bd609c",
+    "entries": 2,
+    "entry": 4
+   },
+   "ev_fire_cond": {
+    "at": "0x47bd60a8",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_fire_locks": {
+    "at": "0x47bd60ac",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_fire_notes": {
+    "at": "0x47bd60b0",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_fire_step": {
+    "at": "0x47bd60b8",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_fire_trig": {
+    "at": "0x47bd60bc",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_fire_vel": {
+    "at": "0x47bd60c0",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_fxmix": {
+    "at": "0x47bd60c4",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_gen_notes": {
+    "at": "0x47bd60c8",
+    "entries": 0,
+    "entry": 4
+   },
+   "ev_gen_trig": {
+    "at": "0x47bd60cc",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_key": {
+    "at": "0x47bd60d4",
+    "entries": 2,
+    "entry": 4
+   },
+   "ev_live_note": {
+    "at": "0x47bd60e0",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_midi_cc": {
+    "at": "0x47bd60e8",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_render_in": {
+    "at": "0x47bd60f0",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_render_master": {
+    "at": "0x47bd60f8",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_render_out": {
+    "at": "0x47bd6100",
     "entries": 1,
     "entry": 4
    },
    "ev_render_voices": {
-    "at": "0x47bd6090",
+    "at": "0x47bd6108",
     "entries": 1,
     "entry": 4
    },
    "ev_settings": {
-    "at": "0x47bd6098",
+    "at": "0x47bd6110",
     "entries": 3,
     "entry": 4
    },
    "ev_tick": {
-    "at": "0x47bd60a8",
+    "at": "0x47bd6120",
     "entries": 9,
     "entry": 4
    },
    "fa_copies": {
-    "at": "0x47bd60d0",
+    "at": "0x47bd6148",
     "entries": 1,
     "entry": 16
    },
    "fa_fixups": {
-    "at": "0x47bd60f0",
+    "at": "0x47bd6168",
     "entries": 10,
     "entry": 8
    },
    "sdk_alpha_machines": {
-    "at": "0x47bd6148",
+    "at": "0x47bd61c0",
     "entries": 0,
     "entry": 4
    }
   }
  },
- "version": "VPCR",
+ "version": "VPCS",
  "output": {
-  "sha256": "ce05bb37e76b3d67770488508243f0cb2339d731a0bf13e40472ffc270515336",
-  "bytes": 1542176,
-  "messages": 12050,
-  "content_checksum": "0x5b084111",
-  "container_len": 1216784,
-  "flash_end": "0x1a9110",
-  "flash_headroom": 1928944,
-  "ele3_version": "VPCR",
+  "sha256": "5b307a0befea1f45223f34b95f9f45293179576ea097e539f054f758f0aead54",
+  "bytes": 1542304,
+  "messages": 12051,
+  "content_checksum": "0x8749fde7",
+  "container_len": 1216896,
+  "flash_end": "0x1a9180",
+  "flash_headroom": 1928832,
+  "ele3_version": "VPCS",
   "main": {
    "section": 3,
-   "stored": 1065288,
-   "image": 2570220,
-   "sha256": "6163f4cc6c981c58b512d936ab121c783e9cdd4bf2b223677a3799ebb0783180",
-   "staged_to": "0x40304148",
-   "inplace_min_gap": 591188
+   "stored": 1065396,
+   "image": 2570340,
+   "sha256": "f42681897f714939b1fc84a2039f3b2c1ab4ef69f02be1d997b20ea9e2ce4fc6",
+   "staged_to": "0x403041b4",
+   "inplace_min_gap": 591175
   },
   "sections": {
    "5": {
@@ -314,8 +314,8 @@
     "stock": true
    },
    "3": {
-    "stored": 1065288,
-    "stored_sha256": "601475aac6142223afd1ca365bbc1fb02601e6bbad1e2d0898f38ef1c9a6b0ed",
+    "stored": 1065396,
+    "stored_sha256": "0a1e29596c4e78d31d8a95e0de955f09e54aa0f572327c794a949a219b6b018e",
     "stock": false
    },
    "4": {
@@ -332,7 +332,7 @@
   "untouched": [
    "sections 2, 4, 5, 8, byte for byte"
   ],
-  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.27_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx"
+  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.28_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx"
  },
- "map": "Digitakt_OS1.54_verbplus0.27_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx.map.json"
+ "map": "Digitakt_OS1.54_verbplus0.28_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx.map.json"
 }
