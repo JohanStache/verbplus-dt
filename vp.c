@@ -190,14 +190,18 @@ int vp_pre(u8 **slot){
       return (int)in; } }
   touched=1;
   /* SIZE: the lines and the diffusers glide to their new lengths, so a change bends the tail's pitch, never clicks */
+  /* 0.27: once every line and diffuser has reached its length, nothing moves until SIZE does: the glide is skipped */
+  static int gsz=-1, gdone;
+  if(S[S_SIZE]!=gsz){ gsz=S[S_SIZE]; gdone=0; }
   int sz=SZ[S[S_SIZE]], dz= sz>5079? 5079 : sz;                  /* the diffusers stop at 1.24x (their rings are 1024) */
-  int moved=0;
-  for(int i=0;i<8;i++){
+  int moved=0, dmov=0;
+  if(!gdone) for(int i=0;i<8;i++){
     int t=(L0[i]*sz)>>12, mx=(i==3||i==7)? 8150 : 16200;        /* lines 4 and 8 (the LFO's) top out at 8191: the firmware keeps them <<18 */
     if(t<96) t=96; if(t>mx) t=mx;
     int d=t-curlen[i], s=d>0? d : -d; s=s>>7; if(s<1) s=1; if(s>2) s=2;   /* at most 2 samples a block: a soft ~6 % pitch bend, not a scratch */ if(d>0){ curlen[i]+= d<s? d : s; moved=1; } else if(d<0){ curlen[i]-= -d<s? -d : s; moved=1; }
     int u=(D0[i]*dz)>>12; if(u<40) u=40; if(u>1016) u=1016;
-    d=u-curdif[i]; if(d>0) curdif[i]++; else if(d<0) curdif[i]--; }
+    d=u-curdif[i]; if(d>0){ curdif[i]++; dmov=1; } else if(d<0){ curdif[i]--; dmov=1; } }
+  if(!gdone && !moved && !dmov) gdone=1;
   for(int i=0;i<3;i++){ RV_LEN[1+i]=curlen[i]; RV_LEN[5+i]=curlen[4+i]; }
   RV_MOD1=curlen[3]; RV_MOD2=curlen[7];
   for(int i=0;i<8;i++) RV_DIFLEN[i]=curdif[i]*4;
@@ -223,6 +227,7 @@ int vp_pre(u8 **slot){
 }
 /* jsr from 0x40072052 (replaces move.l #160,%macsr), just after: WIDTH on the wet buffer, as mid and side */
 static int sadd(int a,int b){ int r=(int)((unsigned)a+(unsigned)b); if(a>0&&b>0&&r<0) return 0x7fffffff; if(a<0&&b<0&&r>=0) return -0x7fffffff; return r; }
+void wd_run(int *o,int k);
 void vp_post(void){
   int *o=(int*)0x8000e770;
   /* LOFI: the wet held at a lower sample rate (no filter: the aliasing is the point) */
@@ -231,8 +236,7 @@ void vp_post(void){
   /* WIDTH, as mid and side */
   int w=S[S_WIDTH];
   if(w!=64){ int k=(w*8150)/127;                                 /* 0 .. 1.99, Q12 */
-    for(int i=0;i<64;i+=2){ int m=(o[i]>>1)+(o[i+1]>>1), sd=(o[i]>>1)-(o[i+1]>>1);
-      sd=(sd>>12)*k; o[i]=sadd(m,sd); o[i+1]=sadd(m,-sd); } }  { int e0; mstep(&e0); mramp(o,e0,menv); }                      /* MUTE+'s SHORT and KILL: the output */
+    wd_run(o,k); }                                                /* vp.s (0.27): the same sums, a third of the time */  { int e0; mstep(&e0); mramp(o,e0,menv); }                      /* MUTE+'s SHORT and KILL: the output */
 }
 
 /* ---------------- drawing ---------------- */

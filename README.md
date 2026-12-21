@@ -1,4 +1,4 @@
-# VERB+ 0.26.1 for Digitakt MK1 (OS 1.54)
+# VERB+ 0.27 for Digitakt MK1 (OS 1.54)
 
 By JohanStache + Claude. GPL-2.0-or-later.
 
@@ -22,10 +22,12 @@ With every page-2 setting at its default, the reverb is the stock one.
 
 ## Flashing
 
-There's also `build/Digitakt_OS1.54_verbplus0.26_chrd0.1_mp1.12_muteplus0.4_digihealth1.2.syx` (**VPCQ**): the same with CHRD 0.1 and machine-pages 1.12.
+There's also `build/Digitakt_OS1.54_verbplus0.27_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx` (**VPCR**): the same with CHRD 0.1 and machine-pages 1.12.
 
 
-Send `build/Digitakt_OS1.54_verbplus0.26_muteplus0.4_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLU**. It includes MUTE+ 0.4. With DELAY+ 0.23 as well, it's `Digitakt_OS1.54_verbplus0.26_delayplus0.23_muteplus0.4_digihealth1.2.syx` (**VDPU**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+Send `build/Digitakt_OS1.54_verbplus0.27_muteplus0.4.1_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLV**. It includes MUTE+ 0.4.1. With DELAY+ 0.24 as well, it's `Digitakt_OS1.54_verbplus0.27_delayplus0.24_muteplus0.4.1_digihealth1.2.syx` (**VDPV**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+
+0.27: lighter on the CPU, the same sound. WIDE's mid/side runs in assembly, the same output sample for sample (~1,500 → ~880 cycles a block). SIZE's glide stops working once the lines and diffusers have reached their lengths, and starts again when SIZE moves: that was ~560 cycles every block with any setting on, now ~110. PUMP drops to ~270 (was ~720) mostly through that. All of SIZE DIFF TAIL WIDE PUMP LOFI on: ~1,990 → ~1,350 (the mod's own code, emulator).
 
 0.26.1: the same code as 0.26, version bump only (the shop's "tested on a unit" note).
 
@@ -177,7 +179,7 @@ These figures are cycles per audio block, statically estimated in digiemu with t
 | LOFI on | ~1,190 | +13 % |
 | everything on (steady) | ~2,300 (estimate) | +25 % |
 
-PUMP replaced DUCK, which cost ~1,860 (+20 %). Settings you aren't using cost nothing beyond the default overhead. Use digihealth's CPU page on hardware for the real numbers.
+Since 0.27 the default overhead and PUMP are lower (see 0.27 above). PUMP replaced DUCK, which cost ~1,860 (+20 %). Settings you aren't using cost nothing beyond the default overhead. Use digihealth's CPU page on hardware for the real numbers.
 
 ## Limits
 
