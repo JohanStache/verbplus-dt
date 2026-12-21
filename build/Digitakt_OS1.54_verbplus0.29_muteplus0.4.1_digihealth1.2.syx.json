@@ -63,16 +63,16 @@
   },
   {
    "id": "verbplus-dt",
-   "version": "0.28",
-   "file": "verbplus-dt-0.28.elemod",
-   "sha256": "d29aa87b194706782374f8eb8227760fbc0a1596e4e99c3ce19dd32a5987d592",
+   "version": "0.29",
+   "file": "verbplus-dt-0.29.elemod",
+   "sha256": "9b6587f11cf954dc40544639205214b940132e521b4775e50e88b7b43377a59e",
    "format": 2,
    "sites": 5,
    "regions": [],
    "names": []
   }
  ],
- "main_sha256": "273b1effb03dcfb70e29d450cd95762d313fc1e1382cbb86756f956b36ee610a",
+ "main_sha256": "42988cdc112e56f14f42e7b6c927be7594da6835669492a139605670f5e3c474",
  "main_len": 2523464,
  "link": {
   "order": [
@@ -80,7 +80,7 @@
    "digihealth 1.2",
    "muteplus-dt 0.4.1",
    "seq-events 0.1",
-   "verbplus-dt 0.28"
+   "verbplus-dt 0.29"
   ],
   "layout": {
    "boot": [
@@ -238,23 +238,23 @@
    }
   }
  },
- "version": "VPLW",
+ "version": "VPLX",
  "output": {
-  "sha256": "46c13fc60e7c315214a092ef787e85346c0df779d659f79a835259cb2286fef9",
+  "sha256": "d8f0c1279878aaaf5c4b9ccc67c0b295c3cb9b468f88d4c4a8b9d3fe24884e37",
   "bytes": 1499552,
   "messages": 11717,
-  "content_checksum": "0x40412513",
+  "content_checksum": "0x3f8372ea",
   "container_len": 1183120,
   "flash_end": "0x1a0d90",
   "flash_headroom": 1962608,
-  "ele3_version": "VPLW",
+  "ele3_version": "VPLX",
   "main": {
    "section": 3,
-   "stored": 1031624,
+   "stored": 1031632,
    "image": 2523464,
-   "sha256": "273b1effb03dcfb70e29d450cd95762d313fc1e1382cbb86756f956b36ee610a",
-   "staged_to": "0x402fbdc8",
-   "inplace_min_gap": 604280
+   "sha256": "42988cdc112e56f14f42e7b6c927be7594da6835669492a139605670f5e3c474",
+   "staged_to": "0x402fbdd0",
+   "inplace_min_gap": 604287
   },
   "sections": {
    "5": {
@@ -268,8 +268,8 @@
     "stock": true
    },
    "3": {
-    "stored": 1031624,
-    "stored_sha256": "c57c282fe619f2bb9010365dc820226279e6614f0d291ee840d72d730dc14498",
+    "stored": 1031632,
+    "stored_sha256": "1893e1b11e20e0f2bfa9f72a60c0e19223f7b4541398436d760729128b32b6dc",
     "stock": false
    },
    "4": {
@@ -286,7 +286,7 @@
   "untouched": [
    "sections 2, 4, 5, 8, byte for byte"
   ],
-  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.28_muteplus0.4.1_digihealth1.2.syx"
+  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.29_muteplus0.4.1_digihealth1.2.syx"
  },
- "map": "Digitakt_OS1.54_verbplus0.28_muteplus0.4.1_digihealth1.2.syx.map.json"
+ "map": "Digitakt_OS1.54_verbplus0.29_muteplus0.4.1_digihealth1.2.syx.map.json"
 }

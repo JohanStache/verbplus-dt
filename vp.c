@@ -13,7 +13,7 @@
      D WIDTH  0 (mono) .. 200 %
      E PUMP   the reverb's level dips on each beat of RATE and comes back over it, 0 (OFF) .. 100 %
      F RATE   1/16 1/8T 1/8 1/4T 1/4 1/2 1BAR, locked to the sequencer
-     G LOFI   the wet's sample rate, 48 kHz (OFF) .. 1 kHz, held without a filter
+     G LOFI   the wet's sample rate, 48 kHz (OFF) .. 4 kHz, held without a filter
      H TYPE   presets for A..G and page 1, smallest to largest: BOOTH AMBIENT ROOM PLATE DUSTY TAPE STOCK MONO DUB PUMP
               BLOOM ECHOES CRUSH HALL SWIRL TIDE CAVE CHURCH INF (infinity);
               each loads when H rests, inside a short dip of the reverb's level
@@ -293,15 +293,15 @@ static const u8 PS[NP][7]={
   /* AMBIENT*/ {  12,  40,  32, 127,   0,   4, 127 },   /* 0.42x, little diffusion, very wide: space without a tail */
   /* ROOM   */ {  24, 127,  32,  64,   0,   4, 127 },   /* 0.5x, dense, bank 2 shorter: a small lively room */
   /* PLATE  */ {  47, 127,  64,  95,   0,   4, 127 },   /* 0.7x, dense from the start, wide */
-  /* DUSTY  */ {  47, 102,  64,  64,   0,   4,  82 },   /* plate-ish at 12 kHz */
-  /* TAPE   */ {  60, 102,  64,  48,   0,   4,  68 },   /* 0.85x at 8 kHz, a little narrow: an old tape or spring unit */
+  /* DUSTY  */ {  47, 102,  64,  64,   0,   4,  57 },   /* plate-ish at 12 kHz */
+  /* TAPE   */ {  60, 102,  64,  48,   0,   4,  36 },   /* 0.85x at 8 kHz, a little narrow: an old tape or spring unit */
   /* STOCK  */ {  71, 102,  64,  64,   0,   4, 127 },
   /* MONO   */ {  71, 102,  64,   0,   0,   4, 127 },
   /* DUB    */ {  77,  90,  64,  64,  38,   4, 127 },   /* 1.1x, a little PUMP; switches PRE to sync at 1/8D */
   /* PUMP   */ {  86, 102,  64,  64,  89,   4, 127 },   /* 1.25x, pumps 70 % on the quarters */
   /* BLOOM  */ {  86, 102, 127,  64,   0,   4, 127 },   /* 1.25x, a quick bloom with a 4x halo behind it */
   /* ECHOES */ {  98,   0,  64,  95,   0,   4, 127 },   /* 1.5x, no diffusion: the tail's echoes one by one */
-  /* CRUSH  */ {  98, 102,  64,  32,   0,   4,  45 },   /* hall at 4 kHz, narrow */
+  /* CRUSH  */ {  98, 102,  64,  32,   0,   4,   0 },   /* hall at 4 kHz, narrow */
   /* HALL   */ {  98,  82,  64,  95,   0,   4, 127 },   /* 1.5x, a little less diffuse: you hear the first bounces */
   /* SWIRL  */ {  98, 102, 127, 110,  76,   5, 127 },   /* 1.5x, a 4x halo breathing on the half notes */
   /* TIDE   */ {  98, 102,  95,  95, 114,   5, 127 },   /* pumps 90 % on the half notes: a slow tide */

@@ -63,9 +63,9 @@
   },
   {
    "id": "verbplus-dt",
-   "version": "0.28",
-   "file": "verbplus-dt-0.28.elemod",
-   "sha256": "d29aa87b194706782374f8eb8227760fbc0a1596e4e99c3ce19dd32a5987d592",
+   "version": "0.29",
+   "file": "verbplus-dt-0.29.elemod",
+   "sha256": "9b6587f11cf954dc40544639205214b940132e521b4775e50e88b7b43377a59e",
    "format": 2,
    "sites": 5,
    "regions": [],
@@ -102,7 +102,7 @@
    ]
   }
  ],
- "main_sha256": "f42681897f714939b1fc84a2039f3b2c1ab4ef69f02be1d997b20ea9e2ce4fc6",
+ "main_sha256": "2dce516065498d6008059f30bc5118120af1c6f608d80aa941b56eae26aff913",
  "main_len": 2570340,
  "link": {
   "order": [
@@ -112,7 +112,7 @@
    "machine-pages 1.12",
    "muteplus-dt 0.4.1",
    "seq-events 0.1",
-   "verbplus-dt 0.28"
+   "verbplus-dt 0.29"
   ],
   "layout": {
    "boot": [
@@ -284,23 +284,23 @@
    }
   }
  },
- "version": "VPCS",
+ "version": "VPCT",
  "output": {
-  "sha256": "5b307a0befea1f45223f34b95f9f45293179576ea097e539f054f758f0aead54",
+  "sha256": "ab452781174f8d05b3ed843900c05487bc66d25eb8f329fdbf7f8c6f0dc67c1a",
   "bytes": 1542304,
   "messages": 12051,
-  "content_checksum": "0x8749fde7",
+  "content_checksum": "0xa7306a64",
   "container_len": 1216896,
   "flash_end": "0x1a9180",
   "flash_headroom": 1928832,
-  "ele3_version": "VPCS",
+  "ele3_version": "VPCT",
   "main": {
    "section": 3,
    "stored": 1065396,
    "image": 2570340,
-   "sha256": "f42681897f714939b1fc84a2039f3b2c1ab4ef69f02be1d997b20ea9e2ce4fc6",
+   "sha256": "2dce516065498d6008059f30bc5118120af1c6f608d80aa941b56eae26aff913",
    "staged_to": "0x403041b4",
-   "inplace_min_gap": 591175
+   "inplace_min_gap": 591173
   },
   "sections": {
    "5": {
@@ -315,7 +315,7 @@
    },
    "3": {
     "stored": 1065396,
-    "stored_sha256": "0a1e29596c4e78d31d8a95e0de955f09e54aa0f572327c794a949a219b6b018e",
+    "stored_sha256": "b97af352d8844c61e0019b83519d423585d9fc11bbf135132bd3260a3f0d480c",
     "stock": false
    },
    "4": {
@@ -332,7 +332,7 @@
   "untouched": [
    "sections 2, 4, 5, 8, byte for byte"
   ],
-  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.28_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx"
+  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.29_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx"
  },
- "map": "Digitakt_OS1.54_verbplus0.28_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx.map.json"
+ "map": "Digitakt_OS1.54_verbplus0.29_chrd0.1_mp1.12_muteplus0.4.1_digihealth1.2.syx.map.json"
 }
