@@ -1,4 +1,4 @@
-# VERB+ 0.29 for Digitakt MK1 (OS 1.54)
+# VERB+ 0.30 for Digitakt MK1 (OS 1.54)
 
 By JohanStache + Claude. GPL-2.0-or-later.
 
@@ -22,10 +22,12 @@ With every page-2 setting at its default, the reverb is the stock one.
 
 ## Flashing
 
-There's also `build/Digitakt_OS1.54_verbplus0.29_chrd0.1_mp1.12_muteplus0.5_digihealth1.2.syx` (**VPCU**): the same with CHRD 0.1 and machine-pages 1.12.
+There's also `build/Digitakt_OS1.54_verbplus0.30_chrd0.1_mp1.12_muteplus0.5_digihealth1.2.syx` (**VPCV**): the same with CHRD 0.1 and machine-pages 1.12.
 
 
-Send `build/Digitakt_OS1.54_verbplus0.29_muteplus0.5_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLY**. It includes MUTE+ 0.5. With DELAY+ 0.28 as well, it's `Digitakt_OS1.54_verbplus0.29_delayplus0.28_muteplus0.5_digihealth1.2.syx` (**VDQ1**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+Send `build/Digitakt_OS1.54_verbplus0.30_muteplus0.5_digihealth1.2.syx` the usual way. The build includes core 4.4, seq-events 0.1 (PUMP and the FX track go through it) and digihealth 1.2, and its version string is **VPLZ**. It includes MUTE+ 0.5. With DELAY+ 0.29 as well, it's `Digitakt_OS1.54_verbplus0.30_delayplus0.29_muteplus0.5_digihealth1.2.syx` (**VDQ2**), in the build folder of the [delayplus-dt](https://github.com/JohanStache/delayplus-dt) repo. MUTE+ has its own repo too: [muteplus-dt](https://github.com/JohanStache/muteplus-dt).
+
+0.30: fix: a new project starts at the stock reverb again. Before, the new project's empty dials on track 16 were taken for knob turns and written into the settings, which left LPF at 0 (silence) and scrambled page 2. The same could happen when loading a project made without the mod. A project already saved that way stays as it was saved: set the knobs back, or make a new one.
 
 0.29: LOFI's range is 48 kHz (OFF) down to 4 kHz, was 1 kHz, the same 127 steps spread over it, so each step is finer. The bottom of the old range was more grit than reverb. DUSTY, TAPE and CRUSH keep their rates (12, 8 and 4 kHz). Kits saved with LOFI on land on a higher rate than before: the knob's positions now spread over the new range.
 

@@ -482,28 +482,24 @@ static unsigned lsig=0xffffffffu;
 static unsigned vsig(void){ u8*p=PATP; unsigned s=(unsigned)(ppend+1)*977u+(unsigned)(papply+1)*131u;
   if(p) for(int t=0;t<14;t++) s=s*31u+(*(volatile u16*)(p+911*t+0x382)&0x3900u);
   return s; }
-static u8 *akit; static u16 alast[A_N];
+static u8 *akit; static u16 alast[A_N]; static int kchg;   /* kchg: a new project, or a kit reloaded over the old one */
 static void arec(void){ u8*k=KITP; if(!k) return; u16*fx=(u16*)(k+0x530+50);
-  if(k!=akit){ akit=k; for(int i=0;i<A_N;i++) if(AK[i]==K_PAR) alast[i]=fx[AA[i]>>1]; return; }    /* a new kit: nothing was turned */
+  if(k!=akit||kchg){ akit=k; kchg=0; for(int i=0;i<A_N;i++) if(AK[i]==K_PAR) alast[i]=fx[AA[i]>>1]; return; }    /* a new kit: nothing was turned */
   for(int i=0;i<A_N;i++){ if(AK[i]!=K_PAR) continue; u16 v=fx[AA[i]>>1];
     if(v!=alast[i]){ alast[i]=v; if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(i),v>0x7f00? 0x7f00 : v); } } }
 /* The FX track's dials follow the reverb: track 16's CC VAL1-8 (in the kit, 8.8) are kept at where each setting is, so
-   the CC Value page shows it. Both ways: turning a dial there sets the reverb too. The base values only, not the locks
-   playing. A dial and its setting both moved at once (a new kit or pattern) means the reverb's value wins. */
+   the CC Value page shows it. The base values only, not the
+   locks playing. One way: turns on track 16's pages go through slotturn, so a dial that moved by itself is a kit
+   written over this one (a new project, a reload), and the reverb's value wins. (Taken for a turn before, a new project's
+   empty dials went into the settings: LPF 0, silence.) */
 static int clc[A_N], cle[A_N], cinit; static u8 *ckit;
 static int ceget(int k,u16*fx){ return AK[k]==K_PAR? fx[AA[k]>>1] : AK[k]==K_SET? senc(AA[k],sget(AA[k])) : 0x4000; }   /* FREEZE's dial rests at 64 */
-static int csync(void){ u8*k=KITP; if(!k) return 0; u16*fx=(u16*)(k+0x530+50), *cc=(u16*)(k+0x8dc); int dirty=0, apply=0;
+static int csync(void){ u8*k=KITP; if(!k) return 0; u16*fx=(u16*)(k+0x530+50), *cc=(u16*)(k+0x8dc); int dirty=0;
   if(k[0x918]!=0xff){ k[0x918]=0xff; dirty=1; }      /* VAL1-8 always on: no FUNC+push to switch them on (bit n = VALn+1) */
   if(k!=ckit||!cinit){ ckit=k; cinit=1; for(int i=0;i<A_N;i++){ int e=ceget(i,fx); cc[i]=e; clc[i]=e; cle[i]=e; } return 1; }
   for(int i=0;i<A_N;i++){ int c=cc[i], e=ceget(i,fx);
-    if(c!=clc[i] && e==cle[i]){                                  /* turned on the CC Value page */
-      if(AK[i]==K_FRZ){ int on= c>0x4000; sbit(B_FRZ,on); cc[i]=0x4000; clc[i]=0x4000; cle[i]=0x4000; dirty=1;   /* up from 64: on, down: off */
-        if(SEQOBJ) REC_LOCK(SEQOBJ,FXT,apid(i),on? 0x7f00 : 0); continue; }
-      clc[i]=c; if(c>0x7f00) c=0x7f00;
-      if(AK[i]==K_PAR){ fx[AA[i]>>1]=c; alast[i]=c; apply=1; } else sset(AA[i],sdec(AA[i],c));
-      cle[i]=ceget(i,fx); }
-    else if(e!=cle[i] || c!=clc[i]){ cc[i]=e; clc[i]=e; cle[i]=e; dirty=1; } }   /* the reverb moved: the dial follows */
-  if(apply) FX_APPLY(k+0x530);
+    if(c!=clc[i]) kchg=1;                                         /* not ours: a kit written in place */
+    if(e!=cle[i] || c!=clc[i]){ cc[i]=e; clc[i]=e; cle[i]=e; dirty=1; } }   /* the dial follows the reverb */
   return dirty; }
 void vp_tick(void*ctrl){ int cs=csync(); arec(); int d= cs || p1dirty || pg2!=prev;
   if(pg2){ unsigned s=vsig(); if(s!=lsig){ lsig=s; d=1; } } else lsig=0xffffffffu;
