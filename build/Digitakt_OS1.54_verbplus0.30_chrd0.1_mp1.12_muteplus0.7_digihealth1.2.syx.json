@@ -53,9 +53,9 @@
   },
   {
    "id": "muteplus-dt",
-   "version": "0.6",
-   "file": "muteplus-dt-0.6.elemod",
-   "sha256": "92e1ded7825a14cdb253244c244d4841fb3708581f8d083445d8820638e7611d",
+   "version": "0.7",
+   "file": "muteplus-dt-0.7.elemod",
+   "sha256": "2b25ebb8aed06a372fe81d525d4bcec854ee69aad24eda0ad1206c7303854826",
    "format": 2,
    "sites": 2,
    "regions": [],
@@ -70,15 +70,47 @@
    "sites": 5,
    "regions": [],
    "names": []
+  },
+  {
+   "id": "chrd-dt",
+   "version": "0.1",
+   "file": "chrd-dt-0.1-os1.54.elemod",
+   "sha256": "990906bcb4338368c9f6553bf16adb3fbc36048df3c44e5be901c2d618fc2650",
+   "format": 2,
+   "sites": 0,
+   "regions": [],
+   "names": [
+    "machine:99"
+   ]
+  },
+  {
+   "id": "machine-pages",
+   "version": "1.12",
+   "file": "machine-pages-1.12-os1.54.elemod",
+   "sha256": "8afed19946147ff857abdb5e1ef078927bf65613c2a6c2d2919ed3c5c564d9ec",
+   "format": 2,
+   "sites": 110,
+   "regions": [],
+   "names": [
+    "soundslot:46",
+    "soundslot:47",
+    "soundslot:48",
+    "soundslot:49",
+    "soundslot:50",
+    "soundslot:51",
+    "soundslot:52"
+   ]
   }
  ],
- "main_sha256": "5132882c171b5a1aa314cce582a1fa63128e643b8aa8aff659fd67d3df8a3c3e",
- "main_len": 2528304,
+ "main_sha256": "7a6356b177f5d25486db0be8e1509146f64a382dcb86d8229f7a5a22d8ed8098",
+ "main_len": 2576596,
  "link": {
   "order": [
    "core 4.4",
+   "chrd-dt 0.1",
    "digihealth 1.2",
-   "muteplus-dt 0.6",
+   "machine-pages 1.12",
+   "muteplus-dt 0.7",
    "seq-events 0.1",
    "verbplus-dt 0.30"
   ],
@@ -90,171 +122,185 @@
    "run_load": 1076222624,
    "ddr": [
     1203503104,
-    1203551632
+    1203599924
    ],
    "bss": [
-    1203551632,
-    1203559808
+    1203599924,
+    1203648380
    ],
    "fast": [
     2147546880,
     2147546880
    ],
-   "blob_len": 48624,
+   "blob_len": 96916,
    "payload": null,
    "sections": {
     "core .boot": 1076222528,
     "core .run": 1203503104,
-    "digihealth .run": 1203505400,
-    "muteplus-dt .run": 1203511480,
-    "seq-events .run": 1203521712,
-    "verbplus-dt .run": 1203524608,
-    "core .bss": 1203551632,
-    "digihealth .bss": 1203551668,
-    "muteplus-dt .bss": 1203554320,
-    "seq-events .bss": 1203554552,
-    "verbplus-dt .bss": 1203554884
+    "chrd-dt .run": 1203505400,
+    "digihealth .run": 1203532980,
+    "machine-pages .run": 1203539060,
+    "muteplus-dt .run": 1203558324,
+    "seq-events .run": 1203569972,
+    "verbplus-dt .run": 1203572868,
+    "core .bss": 1203599924,
+    "chrd-dt .bss": 1203599960,
+    "digihealth .bss": 1203603208,
+    "machine-pages .bss": 1203605860,
+    "muteplus-dt .bss": 1203642876,
+    "seq-events .bss": 1203643124,
+    "verbplus-dt .bss": 1203643456
    },
-   "ddr_spare": 205440,
+   "ddr_spare": 116868,
    "fast_spare": 2304,
    "ddr_size": 262144,
    "fast_size": 2304
   },
   "tables": {
    "core_machines": {
-    "at": "0x47bcbc64",
-    "entries": 0,
+    "at": "0x47bd78e8",
+    "entries": 1,
     "entry": 4
    },
    "core_mpages": {
-    "at": "0x47bcbc68",
+    "at": "0x47bd78f0",
     "entries": 0,
     "entry": 4
    },
    "ev_draw": {
-    "at": "0x47bcbc6c",
+    "at": "0x47bd78f4",
     "entries": 3,
     "entry": 4
    },
    "ev_enc": {
-    "at": "0x47bcbc7c",
+    "at": "0x47bd7904",
     "entries": 2,
     "entry": 4
    },
    "ev_fire_cond": {
-    "at": "0x47bcbc88",
+    "at": "0x47bd7910",
     "entries": 0,
     "entry": 4
    },
    "ev_fire_locks": {
-    "at": "0x47bcbc8c",
+    "at": "0x47bd7914",
     "entries": 0,
     "entry": 4
    },
    "ev_fire_notes": {
-    "at": "0x47bcbc90",
+    "at": "0x47bd7918",
     "entries": 1,
     "entry": 4
    },
    "ev_fire_step": {
-    "at": "0x47bcbc98",
+    "at": "0x47bd7920",
     "entries": 0,
     "entry": 4
    },
    "ev_fire_trig": {
-    "at": "0x47bcbc9c",
+    "at": "0x47bd7924",
     "entries": 0,
     "entry": 4
    },
    "ev_fire_vel": {
-    "at": "0x47bcbca0",
+    "at": "0x47bd7928",
     "entries": 0,
     "entry": 4
    },
    "ev_fxmix": {
-    "at": "0x47bcbca4",
+    "at": "0x47bd792c",
     "entries": 0,
     "entry": 4
    },
    "ev_gen_notes": {
-    "at": "0x47bcbca8",
+    "at": "0x47bd7930",
     "entries": 0,
     "entry": 4
    },
    "ev_gen_trig": {
-    "at": "0x47bcbcac",
+    "at": "0x47bd7934",
     "entries": 2,
     "entry": 4
    },
    "ev_key": {
-    "at": "0x47bcbcb8",
+    "at": "0x47bd7940",
     "entries": 2,
     "entry": 4
    },
    "ev_live_note": {
-    "at": "0x47bcbcc4",
-    "entries": 0,
+    "at": "0x47bd794c",
+    "entries": 1,
     "entry": 4
    },
    "ev_midi_cc": {
-    "at": "0x47bcbcc8",
-    "entries": 0,
+    "at": "0x47bd7954",
+    "entries": 1,
     "entry": 4
    },
    "ev_render_in": {
-    "at": "0x47bcbccc",
+    "at": "0x47bd795c",
     "entries": 1,
     "entry": 4
    },
    "ev_render_master": {
-    "at": "0x47bcbcd4",
-    "entries": 1,
+    "at": "0x47bd7964",
+    "entries": 2,
     "entry": 4
    },
    "ev_render_out": {
-    "at": "0x47bcbcdc",
+    "at": "0x47bd7970",
+    "entries": 1,
+    "entry": 4
+   },
+   "ev_render_voices": {
+    "at": "0x47bd7978",
     "entries": 1,
     "entry": 4
    },
    "ev_settings": {
-    "at": "0x47bcbce4",
+    "at": "0x47bd7980",
     "entries": 3,
     "entry": 4
    },
    "ev_tick": {
-    "at": "0x47bcbcf4",
-    "entries": 8,
+    "at": "0x47bd7990",
+    "entries": 9,
     "entry": 4
    },
    "fa_copies": {
-    "at": "0x47bcbd18",
+    "at": "0x47bd79b8",
     "entries": 1,
     "entry": 16
    },
    "fa_fixups": {
-    "at": "0x47bcbd38",
+    "at": "0x47bd79d8",
     "entries": 10,
     "entry": 8
+   },
+   "sdk_alpha_machines": {
+    "at": "0x47bd7a30",
+    "entries": 0,
+    "entry": 4
    }
   }
  },
- "version": "VPMA",
+ "version": "VPCX",
  "output": {
-  "sha256": "78d6bb3c496e95ce15f5dcaba3551e5cfa11d4c2301b92fb1f06a112caf7b1e5",
-  "bytes": 1503648,
-  "messages": 11749,
-  "content_checksum": "0xafcf8ae9",
-  "container_len": 1186384,
-  "flash_end": "0x1a1a50",
-  "flash_headroom": 1959344,
-  "ele3_version": "VPMA",
+  "sha256": "15371157786d1ab0e05e5d64f6b39c440472c3791015045a979a4b37cb162396",
+  "bytes": 1547680,
+  "messages": 12093,
+  "content_checksum": "0x6af84d80",
+  "container_len": 1221120,
+  "flash_end": "0x1aa200",
+  "flash_headroom": 1924608,
+  "ele3_version": "VPCX",
   "main": {
    "section": 3,
-   "stored": 1034884,
-   "image": 2528304,
-   "sha256": "5132882c171b5a1aa314cce582a1fa63128e643b8aa8aff659fd67d3df8a3c3e",
-   "staged_to": "0x402fca84",
-   "inplace_min_gap": 602701
+   "stored": 1069628,
+   "image": 2576596,
+   "sha256": "7a6356b177f5d25486db0be8e1509146f64a382dcb86d8229f7a5a22d8ed8098",
+   "staged_to": "0x4030523c",
+   "inplace_min_gap": 589153
   },
   "sections": {
    "5": {
@@ -268,8 +314,8 @@
     "stock": true
    },
    "3": {
-    "stored": 1034884,
-    "stored_sha256": "8e38ddfe8bc5884b35c760d4850786c2ca5a976994ac8b443d9f3c7f3fd5f607",
+    "stored": 1069628,
+    "stored_sha256": "5d099de1f02695ffa88f79260814a2c7de7c893ec35828adde70327e8122609e",
     "stock": false
    },
    "4": {
@@ -286,7 +332,7 @@
   "untouched": [
    "sections 2, 4, 5, 8, byte for byte"
   ],
-  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.30_muteplus0.6_digihealth1.2.syx"
+  "path": "/root/w/out/Digitakt_OS1.54_verbplus0.30_chrd0.1_mp1.12_muteplus0.7_digihealth1.2.syx"
  },
- "map": "Digitakt_OS1.54_verbplus0.30_muteplus0.6_digihealth1.2.syx.map.json"
+ "map": "Digitakt_OS1.54_verbplus0.30_chrd0.1_mp1.12_muteplus0.7_digihealth1.2.syx.map.json"
 }
